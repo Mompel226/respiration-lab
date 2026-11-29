@@ -542,8 +542,10 @@
     var W = 560, H = 640, t = 0, cur = 'glucose', WIN = { x0: 70, y0: 8, w: 700, h: 880 }, ROOM = { x0: 70, y0: -36, w: 700, h: 924 }, B = A.Body(WIN, W, H);
     /* oxygen rides on red blood cells from the lungs on: the part of its route before the lungs is air */
     var LUNG_AT = A.R.oxygen.marks.lung, GAS = A.R.oxygen.at(LUNG_AT);
+    /* one scale for every substance on the body: glucose comes out almost twice as wide as oxygen from its own atoms. It was drawn at 44, and hid
+       the heart and the vessels (Daniel, 30 Nov 2026: "that is a bit too big? Just make it a bit smaller") */
     var INFO = {
-      glucose: { rt: [A.R.glucose], mol: 'glucose', keyN: ['glucose'], u: 44, glow: ['gut', '255,206,120'], names: [['small intestine', 452, 846, 'B'], ['plasma', 404, 690, 'B'], ['muscle cells', 180, 500, 'T']] },
+      glucose: { rt: [A.R.glucose], mol: 'glucose', keyN: ['glucose'], u: 30, glow: ['gut', '255,206,120'], names: [['small intestine', 452, 846, 'B'], ['plasma', 404, 690, 'B'], ['muscle cells', 180, 500, 'T']] },
       oxygen: { rt: [A.R.oxygen], mol: 'oxygen', keyN: ['oxygen', 'red blood cell'], u: 30, glow: ['lungs', '180,220,255'], names: [['alveoli in the lungs', GAS[0], GAS[1], 'B'], ['muscle cells', 180, 560, 'B']] },
       co2: { rt: [A.R.co2], mol: 'co2', keyN: ['carbon dioxide'], u: 30, glow: ['lungs', '190,200,220'], names: [['muscle cells', 180, 560, 'B'], ['alveoli in the lungs', GAS[0], GAS[1], 'B'], ['plasma', 330, 376, 'T'], ['breathed out', 426, 172, 'T']] },
       water: { rt: [A.R.sweat, A.R.breathOut, A.R.urine], mol: 'water', keyN: ['water'], u: 30, glow: ['kidneys', '150,200,255'], names: [['sweat', 118, 586, 'T'], ['expired air', 426, 172, 'T'], ['kidney (forms urine)', 486, 692, 'B']] }

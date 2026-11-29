@@ -53,11 +53,11 @@
       { t: 24, h: 'Carbon dioxide leaves', p: [['ig', 'Carbon dioxide **diffuses** out of the cell into the **plasma**, and the blood carries it away. The cell uses the energy, here for **muscle contraction**. In total: **glucose + oxygen → carbon dioxide + water**.'], ['ib', '**ATP** distributes this energy within the cell. ATP is small and soluble, so ATP moves easily inside the cell; the hydrolysis of ATP releases enough energy for many tasks; and ATP is quickly made again from ADP and phosphate. So ATP is called the cell\'s **energy currency** (C1.2.1).'], ['ib', 'The **hydrolysis** of ATP to ADP and phosphate releases energy for the movement of the cell or its parts (here, muscle contraction), **active transport** across membranes and the **synthesis of macromolecules** (**anabolism**) (C1.2.2, C1.2.3).']] }
     ],
     make: function () {
-      var W = 560, H = 330, amb = 0, last = 0, MX = 352, MY = 136, ML = 292, MW = 150, u = 44, GX = 150, GY = 148;
+      var W = 560, H = 330, amb = 0, last = 0, MX = 352, MY = 136, ML = 292, MW = 150, u = 44, GX = 150, GY = 148, HOLD = 37;
       /* a capillary: its red blood cells pass in single file, with the plasma between them and the cell. What is dissolved in the plasma never lies on a red blood cell */
       var BW = 92, LANE = [23, 23], PLASMA = 64, NC = 8, PER = H + 40, drift = [0, 0, 0, 0, 0, 0];
       function cellAt(n, T) { return [LANE[n % 2], (((T * 22 + n * PER / NC) % PER) + PER) % PER - 20]; }
-      var O2in = [[124, 36], [214, 44], [122, 250], [214, 240], [112, 112], [112, 186]], R0 = 1.7 * u * .35;
+      var O2in = [[124, 36], [214, 44], [122, 250], [214, 240], [112, 112], [112, 186]], GLU = 1.3 * u, R0 = GLU * .35;   /* glucose fits inside the plasma, clear of the red blood cells and the membrane (Daniel, 30 Nov 2026: "a bit too big"; it was 1.7) */
       function o2Off(i) { return .2 + i * .24; }
       /* each oxygen rides the red blood cell that is level with where it will enter the cell */
       var ON = (function () {
@@ -104,10 +104,10 @@
           A.myofibril(c, BW + 16, 274, W - BW - 26, 42, fibK);
           D.mito(c, MX, MY, ML, MW, 0, .18 * seg(t, 17, 18.2));
           /* step 2: two enzymes split the glucose */
-          splitter(c, GX, GY, t, 5, 6.8, 8.4, 22, 84, 44, 'v');
+          splitter(c, GX, GY, t, 5, 6.8, 8.4, 22, 84, HOLD, 'v');
           if (t < 7.4) {
             var g = t < 3.6 ? along([PLASMA, GY], [GX, GY], seg(t, .3, 3.2)) : [GX, GY];
-            mol(c, 'glucose', [g[0], g[1] + (t < 5 ? wob(amb, 1, 2) : 0)], Math.PI / 2 - .2, 1.7 * u, 1 - seg(t, 7.1, 7.4));
+            mol(c, 'glucose', [g[0], g[1] + (t < 5 ? wob(amb, 1, 2) : 0)], Math.PI / 2 - .2, GLU, 1 - seg(t, 7.1, 7.4));
           }
           /* the two smaller molecules */
           if (t >= 7.1 && t < 19.9) {
@@ -177,7 +177,7 @@
           if (t < 5) it.push({ id: 'plasma', text: 'blood plasma', x: PLASMA, y: 18, side: 'T' }, { id: 'mem', text: 'cell membrane', x: BW, y: 318, side: 'B' });
           it.push({ id: 'cyto', text: 'cytoplasm of a muscle cell', x: 176, y: 16, side: 'T' });
           it.push({ id: 'mito', text: 'mitochondrion', x: 470, y: 90, side: 'T' });
-          if (t >= 5 && t < 9.6) it.push({ id: 'enz', text: 'enzymes', x: GX, y: GY - lerp(84, 44, ease(seg(t, 5, 6.8))) - 6 - 40 * ease(seg(t, 8.4, 9.6)), side: 'T' });
+          if (t >= 5 && t < 9.6) it.push({ id: 'enz', text: 'enzymes', x: GX, y: GY - lerp(84, HOLD, ease(seg(t, 5, 6.8))) - 6 - 40 * ease(seg(t, 8.4, 9.6)), side: 'T' });
           if (t >= 16.5 && t < 19.6) it.push({ id: 'enz', text: 'enzymes', x: 316, y: 100, side: 'T' });
           if (t >= 18.9 && t < 24) it.push({ id: 'co', text: 'carbon dioxide', x: CO2m[2][0], y: CO2m[2][1] - 6, side: 'T' });
           if (t >= wAt(5) + .4 && t < 24) it.push({ id: 'wa', text: 'water', x: O2m[5][0], y: O2m[5][1] + 6, side: 'B' });
@@ -246,10 +246,10 @@
         [[-78, -44, .3], [66, -56, -.3], [-82, 48, -.2]].forEach(function (m) { c.globalAlpha = lerp(.95, .66, seg(t, 1.4, 4.4)); D.mito(c, x + m[0], y + m[1], 54, 24, m[2], 0); c.globalAlpha = 1; });
       }
       function react(c, q, dy, t, isYeast) {
-        var x = q.x, y = q.y + dy;
-        splitter(c, x, y, t, 5, 6.8, 8.4, 15, 76, 38, 'h');
-        if (t < 7.4) mol(c, 'glucose', [x, y + (t < 5 ? wob(amb, isYeast ? 3 : 1, 1.6) : 0)], -.2, 1.6 * u, 1 - seg(t, 7.1, 7.4));
-        var ap = ease(seg(t, 7.3, 8.3)), PA = [x - 34, y - 8], PB = [x + 34, y + 10], RR = 1.6 * u * .35;
+        var x = q.x, y = q.y + dy, GLU = 1.3 * u;   /* the same glucose as in the film with oxygen */
+        splitter(c, x, y, t, 5, 6.8, 8.4, 15, 76, 33, 'h');
+        if (t < 7.4) mol(c, 'glucose', [x, y + (t < 5 ? wob(amb, isYeast ? 3 : 1, 1.6) : 0)], -.2, GLU, 1 - seg(t, 7.1, 7.4));
+        var ap = ease(seg(t, 7.3, 8.3)), PA = [x - 34, y - 8], PB = [x + 34, y + 10], RR = GLU * .35;
         var pa = along([x, y], PA, ap), pb = along([x, y], PB, ap);
         var ch = seg(t, 12.2, 13.2), hAl = Math.min(seg(t, 7.1, 7.4), 1 - ch);
         A.half(c, pa[0], pa[1], 0, RR, hAl, false); A.half(c, pb[0], pb[1], Math.PI, RR, hAl, true);
