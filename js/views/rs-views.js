@@ -654,7 +654,7 @@
       }
     };
     var V = RV({ scene: scene, aria: 'Two vacuum flasks with thermometers, one holding germinating seeds and one holding boiled seeds. The temperature rises only in the flask of germinating seeds.', barLabel: 'The investigation',
-      buttons: [['go', 'Leave the flasks for two days'], ['reset', 'Start again']],
+      buttons: [['go', 'Leave the flasks for two days', 'memv__btn--act'], ['reset', 'Start again', 'memv__btn--act']],
       read: [['a', 'Germinating seeds:'], ['b', 'Boiled seeds:']],
       key: { all: [['spark', 'energy released as heat']], sets: [['energy released as heat'], []], now: function () { return on ? ['energy released as heat'] : []; } },
       onButton: function (id) { if (id === 'go') { on = true; if (V.isStill()) run = END; ctx.pick('heat', { stay: true }); } else { on = false; run = 0; } sync(); } });
@@ -710,7 +710,7 @@
       return 'rgb(' + Math.round(lerp(a[0], b[0], m)) + ',' + Math.round(lerp(a[1], b[1], m)) + ',' + Math.round(lerp(a[2], b[2], m)) + ')';
     }
     var V = RV({ scene: scene, aria: 'Four test-tubes of yeast with methylene blue, in water baths at 5, 20, 35 and 65 degrees Celsius. The blue colour disappears first at 35 degrees, more slowly at 20 and 5 degrees, and it stays at 65 degrees.', barLabel: 'The bench',
-      buttons: [['go', 'Add the dye'], ['reset', 'Start again']], read: [['s', 'What you see:'], ['a', 'The top of each tube:']],
+      buttons: [['go', 'Add the dye', 'memv__btn--act'], ['reset', 'Start again', 'memv__btn--act']], read: [['s', 'What you see:'], ['a', 'The top of each tube:']],
       onButton: function (id) { if (id === 'go') { on = true; if (V.isStill()) run = 50; ctx.pick('dye', { stay: true }); } else { on = false; run = 0; } sync(); } });
     function sync() { V.button('go').disabled = on; V.names(); V.paint(); }
     return { el: V.el, start: function () { V.start(); sync(); }, stop: V.stop,
