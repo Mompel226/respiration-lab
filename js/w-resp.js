@@ -18,7 +18,7 @@
   'use strict';
   var L = global.CircLearn, K = global.WKit, D = global.RsDraw, A = global.RsArt, Film = global.RsFilm;
   if (!L || !K || !D || !A || !Film) return;
-  var seg = D.seg, ease = D.ease, lerp = D.lerp, clamp = D.clamp, TAU = D.TAU, C = D.C;
+  var seg = D.seg, ease = D.ease, lerp = D.lerp, clamp = D.clamp, TAU = D.TAU, C = D.C, way = A.way;
 
   function wob(t, i, a) { return a * Math.sin(t * 1.3 + i * 2.1); }
   function along(a, b, k) { var e = ease(k); return [lerp(a[0], b[0], e), lerp(a[1], b[1], e)]; }
@@ -53,11 +53,16 @@
       { t: 24, h: 'Carbon dioxide leaves', p: [['ig', 'Carbon dioxide **diffuses** out of the cell into the **plasma**, and the blood carries it away. The cell uses the energy, here for **muscle contraction**. In total: **glucose + oxygen → carbon dioxide + water**.'], ['ib', '**ATP** distributes this energy within the cell. ATP is small and soluble, so ATP moves easily inside the cell; the hydrolysis of ATP releases enough energy for many tasks; and ATP is quickly made again from ADP and phosphate. So ATP is called the cell\'s **energy currency** (C1.2.1).'], ['ib', 'The **hydrolysis** of ATP to ADP and phosphate releases energy for the movement of the cell or its parts (here, muscle contraction), **active transport** across membranes and the **synthesis of macromolecules** (**anabolism**) (C1.2.2, C1.2.3).']] }
     ],
     make: function () {
-      var W = 560, H = 330, amb = 0, last = 0, MX = 352, MY = 136, ML = 292, MW = 150, u = 44, GX = 150, GY = 148, HOLD = 37;
+      var W = 560, H = 330, amb = 0, last = 0, MX = 372, MY = 136, ML = 324, MW = 166, u = 44, GX = 150, GY = 148, HOLD = 37, REST = 80;
+      /* the folds of its inner membrane leave room in the matrix: everything in it stands between them, never on one (30 Nov 2026: enzymes and molecules lay
+         on the old, straight folds). The smaller molecules and their enzymes are on the left; oxygen is on the right, beside the folds, where it is used.
+         What enters or leaves crosses the two membranes between two folds. [along it from the middle, from above -1 or below 1, how deep, lean, bend] */
+      var OWN = { key: 'aero', folds: [[-114, -1, 33, -6, 3], [-60, 1, 57, 3, 3], [-14, -1, 62, -3, 4], [26, 1, 72, 5, -3], [62, -1, 89, 3, 4], [97, 1, 92, -4, -4], [128, -1, 54, 8, 3]] };
+      var EA = { x: 306, rest: 86, at: 94 }, EB = { x: 272, rest: 181, at: 174 }, PA = [272, 141], PB = [306, 127];          /* the two enzymes, and where each smaller molecule meets its enzyme */
       /* a capillary: its red blood cells pass in single file, with the plasma between them and the cell. What is dissolved in the plasma never lies on a red blood cell */
       var BW = 92, LANE = [23, 23], PLASMA = 64, NC = 8, PER = H + 40, drift = [0, 0, 0, 0, 0, 0];
       function cellAt(n, T) { return [LANE[n % 2], (((T * 22 + n * PER / NC) % PER) + PER) % PER - 20]; }
-      var O2in = [[124, 36], [214, 44], [122, 250], [214, 240], [112, 112], [112, 186]], GLU = 1.3 * u, R0 = GLU * .35;   /* glucose fits inside the plasma, clear of the red blood cells and the membrane (Daniel, 30 Nov 2026: "a bit too big"; it was 1.7) */
+      var O2in = [[214, 27], [124, 27], [214, 262], [122, 262], [198, 106], [198, 190]], GLU = 1.3 * u, R0 = GLU * .35;   /* glucose fits inside the plasma, clear of the red blood cells and the membrane (Daniel, 30 Nov 2026: "a bit too big"; it was 1.7) */
       function o2Off(i) { return .2 + i * .24; }
       /* each oxygen rides the red blood cell that is level with where it will enter the cell */
       var ON = (function () {
@@ -72,19 +77,22 @@
       function o2At(i, t) {
         var off = o2Off(i);
         if (t < off) return cellAt(ON[i], t + amb);
-        if (t < 3.6 + i * .1) return along(cellAt(ON[i], off + amb), O2in[i], seg(t, off, 3.6 + i * .1));
+        if (t < 3.6 + i * .1) return way(cellAt(ON[i], off + amb), [84, O2in[i][1]], [lerp(84, O2in[i][0], .4), O2in[i][1]], O2in[i], seg(t, off, 3.6 + i * .1));
         return O2in[i];
       }
-      var O2m = [[296, 84], [344, 78], [392, 80], [436, 92], [452, 142], [410, 190]];
-      var CO2m = [[378, 112], [414, 118], [450, 126], [374, 166], [410, 166], [446, 160]];
+      var O2m = [[459, 92], [412, 92], [492, 168], [447, 182], [384, 90], [420, 184]];
+      var CO2m = [[358, 174], [239, 122], [331, 150], [239, 151], [306, 126], [272, 146]], OUT = [5, 0, 4, 1, 3, 2];          /* where they rest; the one nearest the left end leaves first */
+      /* oxygen: over or under the mitochondrion, then straight in between two folds */
+      function o2Way(i, k) { var a = O2in[i], d = O2m[i], y = d[1] < MY ? 18 : i === 5 ? 256 : 270; return i > 3 ? way(a, [a[0] + 2, y < MY ? -14 : 296], [d[0] - 20, y], d, k) : way(a, [lerp(a[0], d[0], .3), y], [d[0], lerp(y, d[1], .3)], d, k); }
       var REL = [17, 17.4, 17.9, 18.3, 18.8, 19.2];                   /* each carbon dioxide leaves its smaller molecule */
-      var WAT = [[232, 232], [286, 236], [340, 238], [394, 236], [448, 232], [498, 216]];
+      var WAT = O2m.map(function (q, i) { return [q[0] + [-8, 0, 16, 0, 8, 0][i], q[1] < MY ? 32 : 239]; });
       function wAt(j) { return 19.8 + j * .56; }
+      var FOLD = [-16, 14, -14, 14, -16, -13];                        /* from each oxygen to the membrane of the fold beside it */
       function co2P(j, t) {
-        var from = j % 2 ? [292, 176] : [292, 112], p = along(from, CO2m[j], seg(t, REL[j], REL[j] + .9));
+        var from = j % 2 ? PA : PB, p = j === 0 ? way(from, [334, 128], [352, 138], CO2m[j], seg(t, REL[j], REL[j] + .9)) : along(from, CO2m[j], seg(t, REL[j], REL[j] + .9));
         if (t < 24) return p;
-        var a0 = 24 + j * .24, arr = a0 + 2.6, y = 44 + j * 44;
-        if (t < arr) return along(CO2m[j], [PLASMA, y], seg(t, a0, arr));
+        var a0 = 24 + OUT[j] * .34, arr = a0 + 2.6, y = 78 + OUT[j] * 34;
+        if (t < arr) return way(CO2m[j], CO2m[j][0] > 315 ? [338, 108] : [lerp(CO2m[j][0], 238, .5), 140], [196, 136], [PLASMA, y], seg(t, a0, arr));          /* along the matrix, then out at its left end */
         return [PLASMA + wob(t + drift[j], j, 2), y + (t - arr + drift[j]) * 22];   /* in the plasma, beside the red blood cells */
       }
       function draw(c, t) {
@@ -102,30 +110,31 @@
           /* the fibres that use the energy, along the foot of the cell */
           var fibK = t < 24 ? 0 : .5 - .5 * Math.cos((t - 24) * 2.6);
           A.myofibril(c, BW + 16, 274, W - BW - 26, 42, fibK);
-          D.mito(c, MX, MY, ML, MW, 0, .18 * seg(t, 17, 18.2));
+          D.mito(c, MX, MY, ML, MW, 0, .18 * seg(t, 17, 18.2), OWN);
           /* step 2: two enzymes split the glucose */
-          splitter(c, GX, GY, t, 5, 6.8, 8.4, 22, 84, HOLD, 'v');
+          splitter(c, GX, GY, t, 5, 6.8, 8.4, 22, REST, HOLD, 'v');
           if (t < 7.4) {
             var g = t < 3.6 ? along([PLASMA, GY], [GX, GY], seg(t, .3, 3.2)) : [GX, GY];
             mol(c, 'glucose', [g[0], g[1] + (t < 5 ? wob(amb, 1, 2) : 0)], Math.PI / 2 - .2, GLU, 1 - seg(t, 7.1, 7.4));
           }
           /* the two smaller molecules */
           if (t >= 7.1 && t < 19.9) {
-            var ap = ease(seg(t, 7.3, 8.3)), k3 = seg(t, 11.2, 14.8), kd = seg(t, 15.8, 16.7), HR = lerp(R0, 17, ease(k3));
-            var a = along(along([GX, GY], [GX - 26, GY], ap), [266, 112], k3), b = along(along([GX, GY], [GX + 26, GY], ap), [266, 176], k3);
-            a = along(a, [290, 112], kd); b = along(b, [290, 176], kd);
+            var ap = ease(seg(t, 7.3, 8.3)), ka = seg(t, 11.8, 14.8), kb = seg(t, 11.2, 14.2), kd = seg(t, 15.8, 16.7), turn = -Math.PI / 2;
+            var a = along([GX, GY], [GX - 26, GY], ap), b = along([GX, GY], [GX + 26, GY], ap);
+            a = way(a, [190, 152], [236, 142], [PA[0] - 9, PA[1] - 2], ka); b = way(b, [230, 150], [268, 146], [PB[0] + 3, PB[1] + 3], kb);
+            a = along(a, PA, kd); b = along(b, PB, kd);
             var fA = 1 - seg(t, 18.8, 19.4), fB = 1 - seg(t, 19.2, 19.8), showH = seg(t, 7.1, 7.4);
-            A.half(c, a[0], a[1], -Math.PI / 2, HR, Math.min(showH, fA), true);
-            A.half(c, b[0], b[1], Math.PI / 2, HR, Math.min(showH, fB), false);
+            A.half(c, a[0], a[1], -Math.PI / 2 + turn * ease(ka), lerp(R0, 17, ease(ka)), Math.min(showH, fB), true);
+            A.half(c, b[0], b[1], Math.PI / 2 + turn * ease(kb), lerp(R0, 17, ease(kb)), Math.min(showH, fA), false);
             flash(c, GX, GY - 16, t, 7.3, 9);
           }
           /* two enzymes of the mitochondrion: they rest, take each smaller molecule, and move back unchanged */
-          var e4 = ease(seg(t, 15.6, 16.5)) * (1 - ease(seg(t, 19.6, 20.6))), eX = lerp(344, 316, e4);
-          A.enzyme(c, eX, 112, 19, Math.PI); A.enzyme(c, eX, 176, 19, Math.PI);
+          var e4 = ease(seg(t, 15.6, 16.5)) * (1 - ease(seg(t, 19.6, 20.6)));
+          A.enzyme(c, EA.x, lerp(EA.rest, EA.at, e4), 17, Math.PI / 2); A.enzyme(c, EB.x, lerp(EB.rest, EB.at, e4), 17, -Math.PI / 2);
           /* oxygen: into the cytoplasm, into the mitochondrion, then water */
           for (var i = 0; i < 6; i++) {
             var o = o2At(i, t);
-            if (t >= 11) o = along(O2in[i], O2m[i], seg(t, 11.2 + i * .14, 15));
+            if (t >= 11) o = o2Way(i, seg(t, 11.2 + i * .14, 15));
             var oa = 1 - seg(t, wAt(i), wAt(i) + .4), dr = t < o2Off(i) ? 0 : t < 15 ? 2 : .8;
             mol(c, 'oxygen', [o[0] + wob(amb, i, dr), o[1] + wob(amb, i + 3, dr)], i, u, oa);
           }
@@ -136,7 +145,7 @@
               var cp = co2P(j, t), out = cp[1] > H - 8 ? clamp(1 - (cp[1] - H + 8) / 10) : 1;
               mol(c, 'co2', [cp[0], cp[1] + (t < 24 ? wob(amb, j, 1.4) : 0)], j * .7, u, ca * out);
             }
-            flash(c, j % 2 ? 292 : 292, j % 2 ? 176 : 112, t, REL[j], 9);
+            flash(c, (j % 2 ? PA : PB)[0], (j % 2 ? PA : PB)[1], t, REL[j], 9);
           }
           /* water: formed where each oxygen was used, then it spreads into the cytoplasm */
           for (var w = 0; w < 6; w++) {
@@ -148,7 +157,7 @@
           }
           A.scaleTag(c, W);
           /* the step holds with its energy still on show */
-          if (t >= 22.6 && t < 24.8) for (var h = 0; h < 6; h++) A.spark(c, O2m[h][0], O2m[h][1] - 12, 7, seg(t, 22.6, 23.2) * (1 - seg(t, 24, 24.8)) * (.6 + .3 * Math.sin(amb * 3 + h)));
+          if (t >= 22.6 && t < 24.8) for (var h = 0; h < 6; h++) A.spark(c, O2m[h][0] + FOLD[h], O2m[h][1] - 2, 9, seg(t, 22.6, 23.2) * (1 - seg(t, 24, 24.8)) * (.85 + .15 * Math.sin(amb * 3 + h)));   /* at the membrane beside it: on the pale matrix the gold could not be seen */
           /* the energy goes to the fibres, which contract */
           if (t >= 24) for (var s = 0; s < 9; s++) {
             var ph = ((t - 24) * .55 + s / 9) % 1, sx = MX + Math.cos(s * 2.3) * 110;
@@ -159,7 +168,7 @@
       return {
         W: W, H: H,
         seek: function () { amb = 0; drift = [0, 0, 0, 0, 0, 0]; }, to: function () {},
-        idle: function (d) { amb += d; for (var j = 0; j < 6; j++) if (last >= 26.6 + j * .24) drift[j] += d; },
+        idle: function (d) { amb += d; for (var j = 0; j < 6; j++) if (last >= 26.6 + OUT[j] * .34) drift[j] += d; },
         draw: draw,
         keyNow: function (t) {
           var k = ['rbc'];
@@ -175,10 +184,10 @@
         labels: function (t) {
           var it = [];
           if (t < 5) it.push({ id: 'plasma', text: 'blood plasma', x: PLASMA, y: 18, side: 'T' }, { id: 'mem', text: 'cell membrane', x: BW, y: 318, side: 'B' });
-          it.push({ id: 'cyto', text: 'cytoplasm of a muscle cell', x: 176, y: 16, side: 'T' });
-          it.push({ id: 'mito', text: 'mitochondrion', x: 470, y: 90, side: 'T' });
-          if (t >= 5 && t < 9.6) it.push({ id: 'enz', text: 'enzymes', x: GX, y: GY - lerp(84, HOLD, ease(seg(t, 5, 6.8))) - 6 - 40 * ease(seg(t, 8.4, 9.6)), side: 'T' });
-          if (t >= 16.5 && t < 19.6) it.push({ id: 'enz', text: 'enzymes', x: 316, y: 100, side: 'T' });
+          it.push({ id: 'cyto', text: 'cytoplasm of a muscle cell', x: 176, y: 10, side: 'T' });
+          it.push({ id: 'mito', text: 'mitochondrion', x: 470, y: 59, side: 'T' });
+          if (t >= 5 && t < 9.6) it.push({ id: 'enz', text: 'enzymes', x: GX, y: GY - lerp(REST, HOLD, ease(seg(t, 5, 6.8))) - 6 - (REST - HOLD - 7) * ease(seg(t, 8.4, 9.6)), side: 'T' });
+          if (t >= 16.5 && t < 19.6) it.push({ id: 'enz', text: 'enzymes', x: EA.x, y: EA.at - 14, side: 'T' });
           if (t >= 18.9 && t < 24) it.push({ id: 'co', text: 'carbon dioxide', x: CO2m[2][0], y: CO2m[2][1] - 6, side: 'T' });
           if (t >= wAt(5) + .4 && t < 24) it.push({ id: 'wa', text: 'water', x: O2m[5][0], y: O2m[5][1] + 6, side: 'B' });
           if (t < wAt(5) + .4 || t >= 24) it.push({ id: 'fib', text: 'parts that contract', x: 370, y: 296, side: 'B' });   /* named from the first step; the name of the water takes its place while the water forms */
@@ -204,12 +213,12 @@
       { t: 18, h: 'Much less energy', p: [['ig', 'The two bars compare the energy from one glucose molecule.'], ['ig', 'The anaerobic bar is much shorter, because the glucose is only partly broken down: the products still contain chemical energy.', 'card'], ['ib', 'Compare the **relative yields of ATP** for each glucose molecule: anaerobic respiration gives only **2 ATP**, all made in the cytoplasm; aerobic respiration gives about 30, roughly 15 times as much (C1.2.5).']] }
     ],
     make: function () {
-      var W = 560, H = 330, amb = 0, u = 44, cL = { x: 144, y: 208 }, cR = { x: 418, y: 152 }, MF = null, ZP = { x: 20, y: 150, w: 248, h: 116 };
+      var W = 560, H = 330, amb = 0, u = 44, cL = { x: 144, y: 208 }, cR = { x: 418, y: 152 }, MF = null, YM = [[-71, -48, .3], [60, -54, -.3], [-66, 52, -.2]], ZP = { x: 20, y: 150, w: 248, h: 116 };
       function up(t) { return -24 * ease(seg(t, 18, 19)); }
       /* oxygen runs short: three molecules arrive and are used, and no more come */
       function shortO2(c, q, t, sd) {
         /* from the cell's own outer edge to a mitochondrion, where the last of the oxygen is used */
-        var E = sd < 0 ? [[-140, -86], [-140, 92], [-140, -40]] : [[138, -60], [136, 74], [136, 8]], M = [[66, -56], [-82, 48], [-78, -44]];
+        var E = sd < 0 ? [[-140, -86], [-140, 92], [-140, -40]] : [[138, -60], [136, 74], [136, 8]], M = [YM[1], YM[2], YM[0]];
         /* in the muscle cell the oxygen comes in at its edge and reaches mitochondria between its myofibrils */
         if (sd < 0 && MF && MF.mitos.length > 4) {
           var nM = MF.mitos.length, pick = [MF.mitos[2], MF.mitos[Math.floor(nM / 2)], MF.mitos[nM - 6] || MF.mitos[nM - 1]];
@@ -228,7 +237,8 @@
         MF = A.fibre(c, 6, 32, 272, 94, k * .5, { rows: 3, glow: .28 * (1 - seg(t, 1.4, 4.4)), dim: .34 * seg(t, 1.4, 4.4), bg: '#132A40' });
         /* the cytoplasm between two of its myofibrils, magnified more: there glucose is broken down */
         var P = { x: ZP.x, y: ZP.y + dy, w: ZP.w, h: ZP.h };
-        A.callout(c, [150, MF.gaps[1]], { x: P.x, y: Math.max(P.y, MF.bottom + 2), w: P.w, h: P.h });
+        /* from a place in the cytoplasm between two pairs of mitochondria, clear of the nucleus below: never from a mitochondrion (30 Nov 2026) */
+        A.callout(c, [A.nearest(MF.free, 222), MF.gaps[1]], { x: P.x, y: Math.max(P.y, MF.bottom + 2), w: P.w, h: P.h });
         A.panel(c, P, function () {
           c.fillStyle = '#3A3022'; c.fillRect(P.x, P.y, P.w, P.h);
           A.myofibril(c, P.x - 6, P.y - 6, P.w + 12, 20, k * .5); A.myofibril(c, P.x - 6, P.y + P.h - 14, P.w + 12, 20, k * .5);
@@ -243,7 +253,8 @@
         /* its nucleus and its mitochondria, which play no part here */
         var nx = x + 74, ny = y + 44, ng = c.createRadialGradient(nx - 6, ny - 6, 2, nx, ny, 22); ng.addColorStop(0, C.nuc0); ng.addColorStop(1, C.nuc1);
         c.globalAlpha = .75; c.fillStyle = ng; c.beginPath(); c.arc(nx, ny, 20, 0, TAU); c.fill(); c.globalAlpha = 1;
-        [[-78, -44, .3], [66, -56, -.3], [-82, 48, -.2]].forEach(function (m) { c.globalAlpha = lerp(.95, .66, seg(t, 1.4, 4.4)); D.mito(c, x + m[0], y + m[1], 54, 24, m[2], 0); c.globalAlpha = 1; });
+        YM.forEach(function (m) {   /* each whole inside the cell membrane (30 Nov 2026: one lay across it) */
+          c.globalAlpha = lerp(.95, .66, seg(t, 1.4, 4.4)); D.mito(c, x + m[0], y + m[1], 54, 24, m[2], 0); c.globalAlpha = 1; });
       }
       function react(c, q, dy, t, isYeast) {
         var x = q.x, y = q.y + dy, GLU = 1.3 * u;   /* the same glucose as in the film with oxygen */
@@ -314,7 +325,7 @@
         },
         labels: function (t) {
           var dy = up(t), it = [];   /* each cell is named by the heading of its half */
-          if (t < 5) it.push({ id: 'mi', text: 'mitochondrion', x: cR.x - 78, y: cR.y - 44 + dy, side: 'T' }, { id: 'nu', text: 'nucleus', x: cR.x + 74, y: cR.y + 44 + dy, side: 'B' });
+          if (t < 5) it.push({ id: 'mi', text: 'mitochondrion', x: cR.x + YM[0][0], y: cR.y + YM[0][1] + dy, side: 'T' }, { id: 'nu', text: 'nucleus', x: cR.x + 74, y: cR.y + 44 + dy, side: 'B' });
           if (t >= 5.4 && t < 12) it.push({ id: 'cy', text: 'cytoplasm (magnified more)', x: ZP.x + ZP.w - 34, y: ZP.y + ZP.h - 22 + dy, side: 'B' });
           if (t >= 13 && t < 18) {
             it.push({ id: 'lac', text: 'lactic acid', x: cL.x - 34, y: cL.y + 8, side: 'B' });
@@ -504,8 +515,8 @@
           var F = A.fibre(c, P.x, P.y + 10, P.w, P.h - 20, k * .55, { rows: 4, glow: .3 * ex, bg: '#0C1A28' });
           /* little oxygen arrives */
           for (var i = 0; i < 2; i++) { var ph = ((t + amb) * .4 + i * .5) % 1, go = F.mitos[i ? F.mitos.length - 8 : 3]; if (go) mol(c, 'oxygen', [lerp(P.x + 4, go.x, ph), lerp(go.y, go.y, ph)], i, 22, Math.sin(ph * Math.PI) * a); }
-          /* lactic acid forms in the cytoplasm between the myofibrils */
-          for (var n = 0; n < 5; n++) { var f = seg(t, 5.6 + n * 1.5, 6.2 + n * 1.5), gy = F.gaps[n % F.gaps.length]; if (f > 0) mol(c, 'lactic', [P.x + 30 + n * 34 + wob(t + amb, n, 1.2), gy + wob(t + amb, n + 2, .8)], n, 22, f * a); }
+          /* lactic acid forms in the cytoplasm between the myofibrils: between two pairs of mitochondria, never on one (30 Nov 2026) */
+          for (var n = 0; n < 5; n++) { var f = seg(t, 5.6 + n * 1.5, 6.2 + n * 1.5), gy = F.gaps[n % F.gaps.length], z = F.free[[0, 1, 2, 2, 0][n]]; if (f > 0 && z) mol(c, 'lactic', [z + wob(t + amb, n, .6), gy + wob(t + amb, n + 2, .6)], 1.57 + (n % 2 ? .3 : -.3), 22, f * a); }
         });
         c.restore();
       }
@@ -535,7 +546,7 @@
         labels: function (t) {
           var it = [], mp = B.to([218, 430]), lp = B.to([304, 628]), hp = B.to([452, 500]), lg = B.to([300, 470]);
           it.push({ id: 'mus', text: 'muscles', x: mp[0], y: mp[1], side: 'T' });
-          if (t < 16.8) it.push({ id: 'cell', text: 'part of one muscle cell (magnified)', x: P.x + 90, y: P.y + 11, side: 'T' });
+          if (t < 16.8) it.push({ id: 'cell', text: 'part of one muscle cell (magnified)', x: P.x + 97, y: P.y + 11, side: 'T' });
           if (t >= 16) it.push({ id: 'liv', text: 'liver', x: lp[0], y: lp[1], side: 'B' });
           if (t >= 28.5 && t < 33) it.push({ id: 'lc', text: 'liver cell (magnified)', x: P.x + 110, y: P.y + 6, side: 'T' });
           if (t >= 17.2 && t < 27.5) { it.push({ id: 'ves', text: t < 22 ? 'vein (magnified)' : 'artery (magnified)', x: P.x + 132, y: P.y + 6, side: 'T' }); it.push({ id: 'pl', text: 'plasma', x: P.x + 34, y: P.y + P.h / 2 - 5, side: 'T' }); }

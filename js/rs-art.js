@@ -218,7 +218,7 @@
     o = o || {};
     var q = clamp(k || 0), sh = o.shorten ? 1 - .17 * q : 1, w1 = w * sh, x1 = x + (w - w1) / 2, mid = x1 + w1 / 2;
     var rows = o.rows || 4, E = Math.max(9, h * .14), inner = h - 2 * E, g = inner / (rows * 3.6 + rows - 1), m = g * 3.6, fade = Math.min(28, w1 * .1);
-    var out = { left: x1, right: x1 + w1, top: y, bottom: y + h, midY: y + h / 2, mitos: [], bands: [], gaps: [], nuclei: [], zs: [], ends: 'open' };
+    var out = { left: x1, right: x1 + w1, top: y, bottom: y + h, midY: y + h / 2, mitos: [], bands: [], gaps: [], nuclei: [], zs: [], free: [], ends: 'open' };
     c.save(); c.beginPath(); c.rect(x1, y, w1, h); c.clip();
     var cg = c.createLinearGradient(0, y, 0, y + h); cg.addColorStop(0, '#EFE2CC'); cg.addColorStop(.5, '#E6D5BA'); cg.addColorStop(1, '#D8C3A4');
     c.fillStyle = cg; c.fillRect(x1, y, w1, h);
@@ -229,6 +229,7 @@
       if (b < rows - 1) { out.gaps.push(yy + g / 2); yy += g; }
     }
     out.zs = Z.filter(function (z) { return z > x1 + 4 && z < x1 + w1 - 4; });
+    out.free = out.zs.slice(1).map(function (z, n) { return (z + out.zs[n]) / 2; });          /* half way between two pairs of mitochondria: cytoplasm only */
     var dim = o.dim || 0, glow = o.glow || 0;
     function M(cx, cy, L, W, kind, rot) {
       if (dim) c.globalAlpha = 1 - dim;
@@ -270,6 +271,13 @@
     c.restore();
     return out;
   }
+  /* a smooth way from a to d: it leaves a towards b, and arrives at d from c */
+  function way(a, b, c, d, k) {
+    var e = ease(k), m = 1 - e, p = m * m * m, q = 3 * m * m * e, r = 3 * m * e * e, z = e * e * e;
+    return [p * a[0] + q * b[0] + r * c[0] + z * d[0], p * a[1] + q * b[1] + r * c[1] + z * d[1]];
+  }
+  /* of a list of places along the picture, the one nearest to x */
+  function nearest(list, x) { return list.reduce(function (a, b) { return Math.abs(b - x) < Math.abs(a - x) ? b : a; }, list[0]); }
   /* a magnified view in the corner of a picture, joined by a dashed line to the place it shows */
   function panel(c, P, paint) {
     c.save(); D.rr(c, P.x, P.y, P.w, P.h, 12); c.fillStyle = '#0C1A28'; c.fill();
@@ -360,5 +368,5 @@
     return lvl;
   }
 
-  global.RsArt = { Body: Body, onBody: onBody, layer: layer, R: R, EXTRA: EXTRA, route: route, rbc: rbc, spark: spark, enzyme: enzyme, half: half, ringAt: ringAt, fibre: fibre, myofibril: myofibril, panel: panel, callout: callout, scaleTag: scaleTag, flask: flask, thermometer: thermometer, tube: tube };
+  global.RsArt = { Body: Body, onBody: onBody, layer: layer, R: R, EXTRA: EXTRA, route: route, rbc: rbc, spark: spark, enzyme: enzyme, half: half, ringAt: ringAt, fibre: fibre, way: way, nearest: nearest, myofibril: myofibril, panel: panel, callout: callout, scaleTag: scaleTag, flask: flask, thermometer: thermometer, tube: tube };
 })(window);
