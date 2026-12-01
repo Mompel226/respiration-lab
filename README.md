@@ -61,10 +61,13 @@ the [Circulation Lab](https://nlcsbiology.com/circulation-lab/), and active tran
 real recordings, and each is credited under it. The molecules and cells are drawn for this lab, so that one molecule always
 looks the same. The list of every picture and film is in [`assets/photos/CREDITS.md`](assets/photos/CREDITS.md).
 
-**True at every frame.** Glucose never enters a mitochondrion: it is split in the cytoplasm first. The number of molecules
-always agrees with the equation. Every mitochondrion is the same drawing as in the Membrane Lab: its inner membrane is one
-line, folded inwards, and what happens inside it is drawn between the folds. Where the syllabus simplifies, the lab keeps the
-syllabus's words and says what is beyond them.
+**True at every frame.** Glucose never enters a mitochondrion: it is split in the cytoplasm first, into two halves that are
+both followed. The number of molecules always agrees with the equation, no oxygen turns into water on the spot, and each
+molecule fits the active site of its enzyme. Between the blood and a cell stand the capillary wall, one cell thick, and the
+cell membrane. Every mitochondrion is the same drawing as in the Membrane Lab: its inner membrane is one line, folded inwards;
+what happens inside it is drawn between the folds, and the enzymes that use oxygen are in that membrane. The part of a muscle
+cell that contracts becomes shorter and keeps its stripes. A magnified view shows what its window holds, larger, in the same
+colours. Where the syllabus simplifies, the lab keeps the syllabus's words and says what is beyond them.
 
 **The picture first.** On a laptop the picture's column is as wide as the picture can stand in the window's height, and the
 words beside it keep at least 600 px. Its buttons, key and read-outs are small, its caption is one line, and who drew it waits

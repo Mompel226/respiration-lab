@@ -126,24 +126,30 @@
     c.fillStyle = '#FFE680'; c.beginPath();
     for (var i = 0; i < 8; i++) { var r = i % 2 ? s * .3 : s, th = i * TAU / 8 - Math.PI / 2; c[i ? 'lineTo' : 'moveTo'](r * Math.cos(th), r * Math.sin(th)); }
     c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(140,84,0,.8)'; c.lineWidth = Math.max(.5, s * .08); c.lineJoin = 'round'; c.stroke();   /* its edge: on the pale matrix the gold could not be seen */
     c.restore();
   }
   /* an enzyme: a folded protein, lumpy like a real one, with an active site cut into it, facing `rot`.
-     `site`: the shape of the active site, which fits one substrate only: 'ring' (a glucose ring), 'half' (the smaller molecule), 'pair' (oxygen) */
+     `site`: the shape of the active site, which fits one substrate only: 'ring' (a corner of the glucose ring), 'half' (the smaller molecule, its flat side first),
+     'pair' (oxygen). DOCK: how far from the enzyme's middle, in shares of its size, the middle of a substrate stands when it is in the site: a ring, and a half
+     of it, of radius .47 of the enzyme's size fill theirs. Where two enzymes hold one molecule, or the enzyme is small, the site takes one part of it: 'corner', one corner
+     of the ring (its point stands CORNER of the size from the middle), and 'side', the flat side of a half of radius .85 of the size (SIDE) */
+  var DOCK = { ring: .545, half: .5, pair: .62 }, CORNER = .35, SIDE = .52;
   function enzyme(c, x, y, s, rot, a, site) {
     c.save(); c.translate(x, y); c.rotate(rot || 0); if (a != null) c.globalAlpha = a;
-    var gap = { ring: .52, half: .5, pair: .3 }[site] || .36, n = 44;
+    var gap = { ring: .595, half: .72, pair: .37, corner: .74, side: .735 }[site], n = 44;
     c.beginPath();
     for (var i = 0; i <= n; i++) {
       var th = gap + (TAU - 2 * gap) * i / n, r = s * (1 + .075 * Math.sin(3 * th + .6) + .025 * Math.sin(5 * th + 1.2));
       c[i ? 'lineTo' : 'moveTo'](r * Math.cos(th), r * Math.sin(th));
     }
-    if (site === 'ring') { c.lineTo(s * .3, -s * .4); c.lineTo(s * .06, -s * .2); c.lineTo(s * .06, s * .2); c.lineTo(s * .3, s * .4); }
-    else if (site === 'half') { c.lineTo(s * .44, -s * .42); c.quadraticCurveTo(-s * .2, 0, s * .44, s * .42); }
-    else if (site === 'pair') { c.lineTo(s * .5, -s * .2); c.bezierCurveTo(s * .2, -s * .22, s * .2, s * .22, s * .5, s * .2); }
-    else { c.lineTo(s * .36, -s * .15); c.quadraticCurveTo(s * .12, 0, s * .36, s * .15); }
+    if (site === 'ring') { c.lineTo(s * .25, -s * .515); c.lineTo(-s * .05, 0); c.lineTo(s * .25, s * .515); }
+    else if (site === 'half') { c.lineTo(s * .5, -s * .613); c.lineTo(-s * .03, -s * .306); c.lineTo(-s * .03, s * .306); c.lineTo(s * .5, s * .613); }
+    else if (site === 'corner') c.lineTo(s * CORNER, 0);
+    else if (site === 'side') { c.lineTo(s * SIDE, -s * .543); c.lineTo(s * SIDE, s * .543); }
+    else { c.lineTo(s * .6, -s * .3); c.bezierCurveTo(s * .18, -s * .3, s * .18, s * .3, s * .6, s * .3); }
     c.closePath();
-    var tint = { ring: ['#CFE2A4', '#8DB45A', '#55762F'], half: ['#C9E8C8', '#6FB37A', '#3C7A48'], pair: ['#E2E8A8', '#B0B852', '#6E7A26'] }[site] || ['#CFE2A4', '#8DB45A', '#55762F'];
+    var tint = { half: ['#C9E8C8', '#6FB37A', '#3C7A48'], pair: ['#E2E8A8', '#B0B852', '#6E7A26'] }[site] || ['#CFE2A4', '#8DB45A', '#55762F'];
     var lg = c.createRadialGradient(-s * .3, -s * .4, s * .1, 0, 0, s * 1.15); lg.addColorStop(0, tint[0]); lg.addColorStop(.6, tint[1]); lg.addColorStop(1, tint[2]);
     c.fillStyle = lg; c.fill(); c.strokeStyle = 'rgba(40,62,22,.9)'; c.lineWidth = Math.max(.7, s * .045); c.stroke();
     /* the coils of its chain */
@@ -157,16 +163,22 @@
   }
   /* the smaller molecule that glucose is split into: half of the glucose ring, in the ring's own stroke (pyruvate at IB).
      r is the radius of the ring it came from; rot 0 is the top half. `withO` carries the ring's oxygen */
-  function half(c, x, y, rot, r, a, withO) {
+  function half(c, x, y, rot, r, a, withO, keep) {
     if (a <= .01) return;
-    c.save(); c.translate(x, y); c.rotate(rot || 0); c.globalAlpha = a;
+    var P = [[-r, 0], [-r / 2, -r * .866], [r / 2, -r * .866], [r, 0]], K = keep || [1, 1, 1];
+    c.save(); c.translate(x, y); c.rotate(rot || 0);
     c.lineCap = 'round'; c.lineJoin = 'round';
-    c.beginPath(); c.moveTo(-r, 0); c.lineTo(-r / 2, -r * .866); c.lineTo(r / 2, -r * .866); c.lineTo(r, 0);
-    c.lineWidth = r * .43; c.strokeStyle = D.C.sugarLo; c.stroke();
-    c.lineWidth = r * .27; c.strokeStyle = D.C.sugar; c.stroke();
-    if (withO) D.ball(c, -r / 2, -r * .866, r * .21, D.C.o);
+    [[r * .43, D.C.sugarLo], [r * .27, D.C.sugar]].forEach(function (w) {
+      c.lineWidth = w[0]; c.strokeStyle = w[1];
+      if (!keep) { c.globalAlpha = a; c.beginPath(); P.forEach(function (p, i) { c[i ? 'lineTo' : 'moveTo'](p[0], p[1]); }); c.stroke(); }
+      else K.forEach(function (k, i) { if (k > .01) { c.globalAlpha = a * k; c.beginPath(); c.moveTo(P[i][0], P[i][1]); c.lineTo(P[i + 1][0], P[i + 1][1]); c.stroke(); } });
+    });
+    c.globalAlpha = a * K[1];
+    if (withO && K[1] > .01) D.ball(c, -r / 2, -r * .866, r * .21, D.C.o);
     c.restore();
   }
+  /* what is left of a smaller molecule at t: each carbon dioxide takes one of its three sides. at: when each side goes (the middle one, in the enzyme, last) */
+  function rest(t, at) { return at.map(function (a) { return 1 - seg(t, a, a + .35); }); }
   /* a red blood cell. With `o2` (the size of the molecule) it carries oxygen, combined with its haemoglobin */
   function rbc(c, x, y, r, rot, a, o2) {
     if (a != null && a <= .01) return;
@@ -194,9 +206,10 @@
        rounder ones cluster under the membrane, beside the nuclei.
 
      myofibril: one of the parts that contract. k 0 relaxed … 1 contracted: the dark bands keep their width and come closer together,
-     as they really do. `mid` keeps the bands of every myofibril of a cell in line. */
-  function myofibril(c, x, y, w, h, k, mid) {
-    var q = clamp(k || 0), sp0 = Math.max(18, h * 2.1), sp = sp0 * (1 - .2 * q), dark = sp0 * .56, m = mid == null ? x + w / 2 : mid, N = Math.ceil(w / sp / 2) + 2, zs = [];
+     as they really do. `mid` keeps the bands of every myofibril of a cell in line; `per` is a stripe's width, dark and light, when relaxed.
+     (x, y, w, h) is what is seen of it: a picture that shows its two ends shortens w with k, by the same fifth (`contract`). */
+  function myofibril(c, x, y, w, h, k, mid, per) {
+    var q = clamp(k || 0), sp0 = per || Math.max(18, h * 2.1), sp = sp0 * (1 - .2 * q), dark = sp0 * .56, m = mid == null ? x + w / 2 : mid, N = Math.ceil(w / sp / 2) + 2, zs = [];
     c.save(); D.rr(c, x, y, w, h, h * .3); c.clip();
     var bg = c.createLinearGradient(0, y, 0, y + h); bg.addColorStop(0, '#F0CDBE'); bg.addColorStop(.5, '#E7B7A6'); bg.addColorStop(1, '#D79D8C');
     c.fillStyle = bg; c.fillRect(x, y, w, h);
@@ -212,11 +225,23 @@
     D.rr(c, x, y, w, h, h * .3); c.strokeStyle = 'rgba(70,26,24,.5)'; c.lineWidth = .7; c.stroke();
     return { sp: sp, zs: zs };
   }
+  /* a whole one, both its ends in the picture, `n` stripes long: as it contracts it is shorter and thicker, with the same stripes. x: its middle, y: its middle */
+  function contract(c, x, y, n, h, k) {
+    var q = clamp(k || 0), per = h * 2.1, w = n * per * (1 - .2 * q), hh = h * (1 + .1 * q);
+    myofibril(c, x - w / 2, y - hh / 2, w, hh, q, x, per);
+    return { left: x - w / 2, right: x + w / 2, top: y - hh / 2, bottom: y + hh / 2 };
+  }
+  var SHEET = null;   /* a cell is drawn here first, and its two ends made to fade: so they fade into whatever stands behind it */
   /* x, y, w, h: the part of the cell in the picture. o: { rows (myofibrils), nuc (false: none), glow, dim (the mitochondria take no part),
-     shorten (the cell shortens with k), bg (the colour behind it, for the ends that fade) }. Returns where everything is. */
-  function fibre(c, x, y, w, h, k, o) {
+     shorten (the cell shortens with k) }. Returns where everything is. */
+  function fibre(to, x, y, w, h, k, o) {
     o = o || {};
     var q = clamp(k || 0), sh = o.shorten ? 1 - .17 * q : 1, w1 = w * sh, x1 = x + (w - w1) / 2, mid = x1 + w1 / 2;
+    var T = to.getTransform(), px = Math.floor(T.a * x1 + T.e), py = Math.floor(T.d * y + T.f), pw = Math.ceil(T.a * w1) + 2, ph = Math.ceil(T.d * h) + 2;
+    if (!SHEET) SHEET = document.createElement('canvas');
+    SHEET.width = pw; SHEET.height = ph;   /* clean, at the size of this cell on the screen */
+    var c = SHEET.getContext('2d');
+    c.setTransform(T.a, 0, 0, T.d, T.e - px, T.f - py);
     var rows = o.rows || 4, E = Math.max(9, h * .14), inner = h - 2 * E, g = inner / (rows * 3.6 + rows - 1), m = g * 3.6, fade = Math.min(28, w1 * .1);
     var out = { left: x1, right: x1 + w1, top: y, bottom: y + h, midY: y + h / 2, mitos: [], bands: [], gaps: [], nuclei: [], zs: [], free: [], ends: 'open' };
     c.save(); c.beginPath(); c.rect(x1, y, w1, h); c.clip();
@@ -262,13 +287,14 @@
     c.beginPath(); c.moveTo(x1, y + .8); c.lineTo(x1 + w1, y + .8); c.moveTo(x1, y + h - .8); c.lineTo(x1 + w1, y + h - .8); c.stroke();
     c.strokeStyle = 'rgba(255,248,232,.55)'; c.lineWidth = .8;
     c.beginPath(); c.moveTo(x1, y + 2.4); c.lineTo(x1 + w1, y + 2.4); c.moveTo(x1, y + h - 2.4); c.lineTo(x1 + w1, y + h - 2.4); c.stroke();
-    /* the cell runs on past both ends: they fade */
-    var bgc = o.bg || '#0C1A28';
-    [[x1 - 1, x1 + fade], [x1 + w1 + 1, x1 + w1 - fade]].forEach(function (e) {
-      var fg = c.createLinearGradient(e[0], 0, e[1], 0); fg.addColorStop(0, bgc); fg.addColorStop(1, 'rgba(0,0,0,0)');
-      c.fillStyle = fg; c.fillRect(Math.min(e[0], e[1]), y - 3, Math.abs(e[1] - e[0]) + 1, h + 6);
+    /* the cell runs on past both ends: there it fades */
+    c.globalCompositeOperation = 'destination-out';
+    [[x1, x1 + fade], [x1 + w1, x1 + w1 - fade]].forEach(function (e) {
+      var fg = c.createLinearGradient(e[0], 0, e[1], 0); fg.addColorStop(0, 'rgba(0,0,0,1)'); fg.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = fg; c.fillRect(Math.min(e[0], e[1]) - 2, y - 2, Math.abs(e[1] - e[0]) + 4, h + 4);
     });
     c.restore();
+    to.save(); to.setTransform(1, 0, 0, 1, 0, 0); to.drawImage(SHEET, px, py); to.restore();
     return out;
   }
   /* a smooth way from a to d: it leaves a towards b, and arrives at d from c */
@@ -288,6 +314,39 @@
     var bx = clamp((a[0] - P.x) / P.w) * P.w + P.x, by = clamp((a[1] - P.y) / P.h) * P.h + P.y;
     c.save(); c.strokeStyle = 'rgba(255,244,196,.82)'; c.lineWidth = 1.4; c.setLineDash([5, 4]); c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(bx, by); c.stroke(); c.setLineDash([]);
     c.fillStyle = 'rgba(255,244,196,.98)'; c.beginPath(); c.arc(a[0], a[1], 3.4, 0, TAU); c.fill(); c.restore();
+  }
+  /* a magnified view (P) of the small window (Z) marked on a cell: the same part, the same way round. A dashed line from each lower corner of the window to the view */
+  function zoom(c, Z, P) {
+    c.save(); c.strokeStyle = 'rgba(255,244,196,.82)'; c.lineWidth = 1.4; c.setLineDash([5, 4]);
+    if (P.y - Z.y - Z.h > 6) [[Z.x, P.x + 8], [Z.x + Z.w, P.x + P.w - 8]].forEach(function (q) { c.beginPath(); c.moveTo(q[0], Z.y + Z.h); c.lineTo(q[1], P.y + 2); c.stroke(); });
+    c.setLineDash([]); D.rr(c, Z.x, Z.y, Z.w, Z.h, 3); c.strokeStyle = 'rgba(40,20,10,.75)'; c.lineWidth = 3.4; c.stroke(); c.strokeStyle = '#FFF4C4'; c.lineWidth = 1.8; c.stroke(); c.restore();
+  }
+  /* the cytoplasm of a muscle cell (F, from `fibre`) just under its membrane, beside its lowest myofibril, magnified in the panel P: the window is zw wide, near x, clear of the
+     nucleus and the mitochondria, and the view shows what the window holds, at one scale (1 Dec 2026: the stripes of the view were no larger than the cell's, so it looked like
+     another cell). Returns the height where its cytoplasm starts */
+  function cytoplasm(c, F, P, x, zw, k) {
+    var B = F.bands[F.bands.length - 1], G = P.w / zw, zh = P.h / G, Z = { x: nearest(F.free, x) - zw / 2, y: F.bottom - 1.6 - zh, w: zw, h: zh }, foot = P.y + (B.y + B.h / 2 - Z.y) * G;
+    zoom(c, Z, P);
+    panel(c, P, function () {
+      var cg = c.createLinearGradient(0, P.y, 0, P.y + P.h); cg.addColorStop(0, '#E2D1B5'); cg.addColorStop(1, '#D8C3A4');   /* the colours of the cell's own cytoplasm there */
+      c.fillStyle = cg; c.fillRect(P.x, P.y, P.w, P.h);
+      myofibril(c, P.x - 80, foot - B.h * G, P.w + 160, B.h * G, k, P.x + P.w / 2, B.h * 2.1 * G);
+    });
+    return foot;
+  }
+  /* the wall of a capillary, one cell thick, along the blood on its left: flat cells joined end to end, each with a flat nucleus that bulges into the blood
+     (the Circulation Lab's drawing and colours). x: the face on the blood's side, w: how thick; cells: [from, to, where its nucleus is] */
+  function capWall(c, x, w, cells) {
+    cells.forEach(function (q, i) {
+      var a = q[0] + .5, b = q[1] - .5, n = q[2], g = c.createLinearGradient(x, 0, x + w, 0);
+      c.beginPath(); c.moveTo(x + w, a); c.lineTo(x + w, b); c.lineTo(x, b); c.lineTo(x, n + 22);
+      c.bezierCurveTo(x, n + 14, x - 4.5, n + 12, x - 4.5, n); c.bezierCurveTo(x - 4.5, n - 12, x, n - 14, x, n - 22); c.lineTo(x, a); c.closePath();
+      g.addColorStop(0, '#F3CDBE'); g.addColorStop(1, i % 2 ? '#E4B09F' : '#DDA898'); c.fillStyle = g; c.fill();
+      c.strokeStyle = '#8E5646'; c.lineWidth = 1; c.stroke();
+      var ng = c.createRadialGradient(x, n - 4, 1, x + .6, n, 15); ng.addColorStop(0, '#8A67A8'); ng.addColorStop(1, '#553673');
+      c.fillStyle = ng; c.beginPath(); c.ellipse(x + .8, n, 3.1, 14, 0, 0, TAU); c.fill(); c.strokeStyle = '#2E1A40'; c.lineWidth = .8; c.stroke();
+      if (i) { c.strokeStyle = '#5E2E24'; c.lineWidth = 1.8; c.beginPath(); c.moveTo(x + .6, q[0]); c.lineTo(x + w - .6, q[0]); c.stroke(); }
+    });
   }
   /* cells and molecules are drawn far larger than they are, and not to one scale: said on the picture */
   function scaleTag(c, W, y) {
@@ -368,5 +427,5 @@
     return lvl;
   }
 
-  global.RsArt = { Body: Body, onBody: onBody, layer: layer, R: R, EXTRA: EXTRA, route: route, rbc: rbc, spark: spark, enzyme: enzyme, half: half, ringAt: ringAt, fibre: fibre, way: way, nearest: nearest, myofibril: myofibril, panel: panel, callout: callout, scaleTag: scaleTag, flask: flask, thermometer: thermometer, tube: tube };
+  global.RsArt = { Body: Body, onBody: onBody, layer: layer, R: R, EXTRA: EXTRA, route: route, rbc: rbc, spark: spark, enzyme: enzyme, DOCK: DOCK, half: half, rest: rest, ringAt: ringAt, fibre: fibre, way: way, nearest: nearest, myofibril: myofibril, contract: contract, panel: panel, callout: callout, cytoplasm: cytoplasm, capWall: capWall, scaleTag: scaleTag, flask: flask, thermometer: thermometer, tube: tube };
 })(window);

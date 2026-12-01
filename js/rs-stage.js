@@ -115,7 +115,7 @@
         clockWas = now;
         if (waiting) {
           var dt = tsLast == null ? 0 : Math.min(.05, (ts - tsLast) / 1000);
-          if (dt > 0) { scene.idle(dt); canvasOnly(now); if (scene.read) scene.read(now, S.pill); }
+          if (dt > 0) { scene.idle(dt); canvasOnly(now); if (scene.read) scene.read(now, S.pill); if (scene.keyNow) keyAt(now); }      /* what leaves the picture while the step waits leaves the key too */
         }
         tsLast = ts;
         raf = requestAnimationFrame(amble);
@@ -253,7 +253,8 @@
       if (fits < want - 1) lay = frame(svg, bg, scene.W, scene.H, fits * lay.vb.w / lay.vb.h, narrow, 14);
       return true;
     }
-    function names() {
+    /* the names of the picture as it has just been drawn */
+    function place() {
       if (!lay) return;
       var items = scene.labels().map(function (q) {
         var p = lay.to(q.x, q.y), it = { id: q.id, text: q.text, x: p[0], y: p[1], side: q.side, pri: q.pri, cls: q.cls };
@@ -268,15 +269,18 @@
         pinMax = Math.max(pinMax, pk.offsetHeight); pk.style.minHeight = pinMax + 'px';
       }
     }
+    /* the names of the picture as it is now. A name can take its place from the drawing (a mitochondrion of a cell), so the picture is drawn first: at the first press of a card
+       there had been no drawing, and "mitochondria" of "Where it happens" ended on a nucleus, and stayed there (1 Dec 2026) */
+    function names() { var c = lay && stage.begin(); if (c) scene.draw(c, lay); place(); }
     function paint() {
       var was = lastKey;
       if (keyEl) showKey(o.key.now());
       if (!layout()) return;
       var c = stage.begin(); if (c) scene.draw(c, lay);
       if (scene.read) scene.read(pill);
-      if (was && lastKey !== was) names();   /* the picture changed size: its names follow it */
+      if (was && lastKey !== was) place();   /* the picture changed size: its names follow it */
     }
-    function full() { lastKey = ''; if (layout()) { paint(); names(); } }
+    function full() { lastKey = ''; if (layout()) { paint(); place(); } }
     function loop(ts) {
       raf = null;
       if (!running) return;
@@ -284,7 +288,7 @@
       var dt = tsLast == null ? 1 / 60 : Math.min(.05, (ts - tsLast) / 1000); tsLast = ts;
       if (!L.still() && !global.__rsFreeze) {
         scene.tick(dt); paint();
-        if (o.liveNames && (namesT += dt) > .22) { namesT = 0; names(); }   /* a name on a moving part moves with it */
+        if (o.liveNames && (namesT += dt) > .22) { namesT = 0; place(); }   /* a name on a moving part moves with it */
       }
       raf = requestAnimationFrame(loop);
     }

@@ -39,84 +39,110 @@
        The three that act stand for three groups: no enzyme is numbered, smaller and fainter enzymes between them stand for the many
        other steps, and a line under the bar says so (Daniel, 28 Nov 2026: "I agree with the simplification, but clearly saying
        3 enzymes, it's extremely misleading"; a real cell uses more than twenty enzymes for this, each for its own step). */
-    var PE = null, CH = null;
+    var LOOP = 15, opened = 0;   /* the story of one glucose molecule, in seconds; it starts when its card opens */
     /* Daniel, 27 Nov 2026, on the first version: "it looks like, oh, you provide glucose and you get energy, or you provide oxygen and
        you get energy. So why not just one?" The link is the hydrogen: the enzymes take hydrogen from the glucose and its smaller
        molecules, and at the end oxygen combines with that hydrogen to form water. Most of the energy is released there. So oxygen
        is needed because it takes the hydrogen from glucose; without it the chain stops. The energy is shown filling a bar, a little
        at a time. */
     function chain(c) {
-      var P = PE = { x: 14, y: IN.y, w: W - 28, h: 370 }, u = (t * .085) % 1, cy = P.y + 130;
-      var eA = { x: P.x + P.w * .17, y: cy, s: 34, site: 'ring' }, mx0 = P.x + P.w * .37, mw = P.w * .6, eB = { x: mx0 + mw * .27, y: cy, s: 30, site: 'half' }, eC = { x: mx0 + mw * .76, y: cy, s: 30, site: 'pair' };
-      CH = { a: eA, b: eB, c: eC };
+      var P = { x: 14, y: 16, w: W - 28, h: 378 }, cy = P.y + 130, still = !!V && V.isStill(), s = (t - opened) % LOOP;
+      var mx0 = P.x + P.w * .37, mw = P.w * .6, mid = mx0 + mw / 2, R = 16, Q = 34, U = 40;   /* R: the radius of the glucose ring, and of its two halves; U: the scale of the small molecules */
+      var eA = { x: P.x + P.w * .17, y: cy, s: Q, site: 'ring' }, eB = { x: mx0 + mw * .27, y: cy, s: Q, site: 'half' }, F = chainFolds(mw, eB.x - mid, mw * .26);
+      var eC = { x: mid + F.wall(0) - 14, y: cy, s: 26, site: 'pair' };   /* IN the membrane of its fold, its active site in the matrix (IB C1.2.16; 1 Dec 2026: it stood in the matrix) */
+      var g0 = [eA.x - A.DOCK.ring * Q, cy], h0 = [eB.x - A.DOCK.half * Q, cy], o0 = [eC.x - A.DOCK.pair * eC.s, cy];   /* where each substrate stands in its active site */
       A.callout(c, B.to([200, 600]), P);
       A.panel(c, P, function () {
         c.fillStyle = '#3A3022'; c.fillRect(P.x, P.y, P.w, P.h);
         /* the part inside a mitochondrion: its folds leave the row of enzymes, and each molecule's way, free (30 Nov 2026: it was a plain oval, with no folds) */
-        D.mito(c, mx0 + mw / 2, cy, mw, 192, 0, 0, chainFolds(mw, eB.x - mx0 - mw / 2, eC.x - mx0 - mw / 2));
+        D.mito(c, mid, cy, mw, 192, 0, 0, F);
         function txt(s, x, y, col, size, al) { c.fillStyle = col; c.font = '600 ' + (size || 13) + 'px Inter, sans-serif'; c.textAlign = al || 'center'; c.textBaseline = 'middle'; c.fillText(s, x, y); c.textAlign = 'left'; }
-        txt('in the cytoplasm', eA.x, P.y + 18, 'rgba(255,244,196,.95)'); txt('in a mitochondrion', mx0 + mw / 2, P.y + 18, 'rgba(255,244,196,.95)');
-        function site(e) { return [e.x - e.s * .62, e.y]; }
-        var sa = site(eA), sb = site(eB), sc2 = site(eC);
-        /* the many other steps: smaller, fainter enzymes between the three that act, each group in its own tint; the molecules pass over them */
-        [[lerp(eA.x + 44, mx0 - 12, .2), 'ring'], [lerp(eA.x + 44, mx0 - 12, .8), 'ring'], [lerp(mx0 + 22, sb[0] - 18, .5), 'half'],
-         [lerp(eB.x + 44, sc2[0] - 18, .15), 'half'], [lerp(eB.x + 44, sc2[0] - 18, .5), 'pair'], [lerp(eB.x + 44, sc2[0] - 18, .85), 'pair']]
-          .forEach(function (q) { A.enzyme(c, q[0], cy, 11, Math.PI, .5, q[1]); });
+        txt('in the cytoplasm', eA.x, P.y + 18, 'rgba(255,244,196,.95)'); txt('in a mitochondrion', mid, P.y + 18, 'rgba(255,244,196,.95)');
+        /* the many other steps: smaller, fainter enzymes between the three that act, each group in its own tint; the molecules pass over them. Those of the last group are
+           in the same membrane */
+        [[lerp(eA.x + 44, mx0 - 12, .2), cy, 'ring'], [lerp(eA.x + 44, mx0 - 12, .8), cy, 'ring'], [lerp(mx0 + 22, h0[0] - 18, .5), cy, 'half'],
+         [lerp(eB.x + 48, o0[0] - 30, .2), cy, 'half'], [lerp(eB.x + 48, o0[0] - 30, .8), cy, 'half'], [mid + F.wall(-42) - 5, cy - 42, 'pair'], [mid + F.wall(42) - 5, cy + 42, 'pair']]
+          .forEach(function (q) { A.enzyme(c, q[0], q[1], 11, Math.PI, .5, q[2]); });
         [eA, eB, eC].forEach(function (e) { A.enzyme(c, e.x, e.y, e.s, Math.PI, 1, e.site); });
         /* what each group of enzymes does, under it: never a number */
         txt('enzymes', eA.x + 4, cy + 50, 'rgba(255,244,196,.95)'); txt('split glucose', eA.x + 4, cy + 66, 'rgba(255,244,196,.8)', 12);
         /* under the mitochondrion, each joined to its enzymes by a line between two folds: inside, the words would stand on the folds */
-        [[eB.x + 4, 'release carbon dioxide', 'and hydrogen'], [eC.x + 4, 'oxygen + hydrogen', '→ water']].forEach(function (q) {
-          [['rgba(40,20,10,.75)', 4], ['#FFF4C4', 1.6]].forEach(function (l) { c.strokeStyle = l[0]; c.lineWidth = l[1]; c.beginPath(); c.moveTo(q[0], cy + 101); c.lineTo(q[0], cy + 24); c.stroke(); });
+        [[eB.x + 4, 'release carbon dioxide', 'and hydrogen', 24], [eC.x - 3, 'oxygen + hydrogen', '→ water', 15]].forEach(function (q) {
+          [['rgba(40,20,10,.75)', 4], ['#FFF4C4', 1.6]].forEach(function (l) { c.strokeStyle = l[0]; c.lineWidth = l[1]; c.beginPath(); c.moveTo(q[0], cy + 101); c.lineTo(q[0], cy + q[3]); c.stroke(); });
           txt('enzymes', q[0], cy + 111, 'rgba(255,244,196,.95)'); txt(q[1], q[0], cy + 127, 'rgba(255,244,196,.8)', 12); txt(q[2], q[0], cy + 141, 'rgba(255,244,196,.8)', 12);
         });
-        /* 1. glucose fits an enzyme in the cytoplasm and is split into two smaller molecules: a little energy */
-        if (u < .19) { var g = u < .07 ? along([P.x - 30, cy], [sa[0] - 8, sa[1]], seg(u, 0, .07)) : [sa[0] - 8, sa[1]]; D.mol(c, 'glucose', g[0], g[1] + bob(1) * .3, 0, 66, 1 - seg(u, .17, .19)); }
-        var hA = seg(u, .17, .2);
-        if (hA > 0 && u < .5) {
-          var h1 = u < .26 ? [sa[0] - 8, cy - 12] : u < .35 ? along([sa[0] - 8, cy - 12], [sb[0] - 6, sb[1]], seg(u, .26, .35)) : [sb[0] - 6, sb[1]];
-          A.half(c, h1[0], h1[1], -Math.PI / 2, 15, hA * (1 - seg(u, .44, .46)), true);
-          var h2 = u < .26 ? [sa[0] - 8, cy + 12] : along([sa[0] - 8, cy + 12], [sa[0] + 46, cy - 62], seg(u, .26, .42));   /* it leaves upwards, clear of the words */
-          A.half(c, h2[0], h2[1], Math.PI / 2, 15, hA * (1 - seg(u, .38, .44)), false);
+        function pairs(k, a) {   /* hydrogen, in pairs: two of them and one oxygen molecule make two water molecules */
+          for (var n = 0; n < 2; n++) { var q = along([h0[0] + 24, cy + 4 + n * 9], [o0[0] - 17, cy - 6 + n * 12], clamp(k * 1.15 - n * .15)); if (a > .01) { c.globalAlpha = a; D.ball(c, q[0] - 4, q[1], 4.2, C.h); D.ball(c, q[0] + 4, q[1], 4.2, C.h); c.globalAlpha = 1; } }
         }
-        flashAt(c, sa[0], cy - 22, u, .18, 7);
-        /* 2. enzymes in the mitochondrion break the smaller molecule down: carbon dioxide leaves, and hydrogen is taken from it */
-        for (var j = 0; j < 3; j++) { var r = seg(u, .45 + j * .02, .62 + j * .02); if (r > 0 && r < 1) D.mol(c, 'co2', sb[0] + j * 8 - 7, lerp(sb[1] - 10, P.y + 22, ease(r)), j, 40, Math.min(1, r * 6, (1 - r) * 7)); }
-        flashAt(c, sb[0], cy - 22, u, .45, 6);
-        /* the hydrogen, in pairs, carried along to the last enzymes */
-        for (var hpair = 0; hpair < 3; hpair++) {
-          var hr = seg(u, .47 + hpair * .03, .6 + hpair * .03), hfade = 1 - seg(u, .64, .66);
-          if (hr <= 0 || hfade <= 0) continue;
-          var hp = along([sb[0] + 10, cy + 8 + hpair * 6], [sc2[0] - 10, sc2[1] + 8 - hpair * 6], hr);
-          D.ball(c, hp[0] - 4, hp[1], 4.2, C.h); D.ball(c, hp[0] + 4, hp[1], 4.2, C.h);
+        var first = 5.7, second = 9.3, fill;
+        if (still) {
+          /* Reduce motion: each substrate in its own active site, and all the energy */
+          D.mol(c, 'glucose', g0[0], g0[1], -.2, R / .35, 1); A.half(c, h0[0], h0[1], Math.PI / 2, R, 1, false); D.mol(c, 'oxygen', o0[0], o0[1], 0, U, 1); pairs(1, 1); fill = 1;
+        } else {
+          /* 1. glucose fits an enzyme in the cytoplasm, which splits its ring into two halves, the two smaller molecules: a little energy. They part, each whole: never one over the
+             other (1 Dec 2026). The first goes into the mitochondrion, to its enzyme; the second follows when that enzyme is free again: it is not used up */
+          if (s < 2.4) { var g = along([P.x - 30, cy], g0, seg(s, 0, .9)); D.mol(c, 'glucose', g[0], g[1], -.2, R / .35, 1 - seg(s, 2.1, 2.4)); }
+          flashAt(c, g0[0], cy - 24, s, 2.2, 8);
+          [[[g0[0] - 2, cy - 15], 0, 2.9, 5.1, first, false], [[g0[0] - 31, cy + 9], Math.PI, 6.5, 8.7, second, true]].forEach(function (q) {
+            var a = seg(s, 2.1, 2.4) * (s < q[4] + 1.3 ? 1 : 0), k = seg(s, q[2], q[3]), from = along(g0, q[0], seg(s, 2.4, 3));
+            if (a <= .01) return;
+            var at = k > 0 ? road(q[0], g0, mx0, cy, h0).at(ease(k)) : from;
+            A.half(c, at[0], at[1] + (k > 0 || s < 3.2 ? 0 : bob(1) * .5), lerp(q[1], Math.PI / 2, ease(seg(k, .2, .75))), R, a, q[5], A.rest(s, [q[4] + .1, q[4] + .9, q[4] + .5]));
+          });
+          [first, second].forEach(function (b) {
+            /* 2. enzymes in the mitochondrion break each smaller molecule down: carbon dioxide leaves, and hydrogen is taken from it */
+            for (var j = 0; j < 3; j++) { var r = seg(s, b + .1 + j * .4, b + 2.2 + j * .4); if (r > 0 && r < 1) D.mol(c, 'co2', h0[0] + 5 + [0, -13, 13][j] * seg(r, 0, .3), lerp(cy - 8, P.y + 22, ease(r)), j, U, Math.min(1, r * 6, (1 - r) * 7)); }
+            flashAt(c, eB.x + 3, cy - 14, s, b, 8);
+            /* the hydrogen is carried along to the last enzymes */
+            pairs(seg(s, b + .3, b + 1.8), Math.min(seg(s, b + .3, b + .5), 1 - seg(s, b + 1.9, b + 2.1)));
+            /* 3. there oxygen takes the hydrogen, and water forms: most of the energy is released here */
+            var ox = seg(s, b + .4, b + 1.8), wv = seg(s, b + 1.95, b + 2.2), o = A.way([o0[0] + 6, P.y - 14], [o0[0] + 2, P.y + 50], [o0[0] - 14, cy - 44], o0, ox);
+            if (ox > 0) D.mol(c, 'oxygen', o[0], o[1], 0, U, 1 - seg(s, b + 1.9, b + 2.1));
+            if (wv > 0) for (var n = 0; n < 2; n++) { var wn = seg(s, b + 2.4 + n * .3, b + 4.3 + n * .3), w = A.way([o0[0] - 12 + n * 5, cy - 12 + n * 24], [o0[0] - 34, cy - 12 + n * 12], [o0[0] - 20 + n * 18, cy - 52], [o0[0] + 2 + n * 30, P.y + 22], wn); if (wn < 1) D.mol(c, 'water', w[0], w[1], 0, U, Math.min(wv, (1 - wn) * 7)); }   /* well apart: two waters side by side look like an oxygen molecule */
+            for (var f = 0; f < 7; f++) flashAt(c, mid + F.wall(f * 15 - 45) + 7, cy + f * 15 - 40, s, b + 1.95 + (f * 3 % 7) * .08, 8);   /* at the membrane: on the pale matrix the gold could not be seen */
+          });
+          /* the energy released, filling a bar: a little in the cytoplasm, a little more in the mitochondrion, most of it at the end */
+          fill = .066 * ease(seg(s, 2.2, 2.9));      /* the share of the film without oxygen: 2 of about 30 */
+          [first, second].forEach(function (b) { fill += .04 * ease(seg(s, b, b + .6)) + .427 * ease(seg(s, b + 1.95, b + 2.9)); });
+          fill *= 1 - seg(s, LOOP - .5, LOOP);
         }
-        /* 3. at the last enzymes oxygen takes the hydrogen, and water forms: most of the energy is released here */
-        if (u < .66) { var o = u < .58 ? A.way([sc2[0] + 44, P.y - 14], [sc2[0] + 20, P.y + 60], [sc2[0] - 22, cy - 46], [sc2[0] - 4, sc2[1] - 8], seg(u, .46, .58)) : [sc2[0] - 4, sc2[1] - 8]; if (u > .46) D.mol(c, 'oxygen', o[0], o[1], 0, 40, 1 - seg(u, .64, .66)); }
-        var wv = seg(u, .64, .68);
-        if (wv > 0 && u < .97) for (var wi = 0; wi < 2; wi++) { var wp = along([sc2[0] - 4, sc2[1] - 12], [sc2[0] - 30 + wi * 56, P.y + 58], seg(u, .68, .84));   /* water leaves upwards, clear of the words */ D.mol(c, 'water', wp[0], wp[1], wi, 40, wv * (1 - seg(u, .93, .97))); }
-        for (var s = 0; s < 7; s++) flashAt(c, sc2[0] - 26 + s * 9, cy - 26 - (s % 3) * 6, u, .65 + s * .01, 8);
-        /* the energy released, filling a bar: a little in the cytoplasm, a little more in the mitochondrion, most of it at the end */
-        var bx = P.x + 150, bw = P.w - 170, by = P.y + 310, fill = .05 * ease(seg(u, .18, .24)) + .08 * ease(seg(u, .45, .51)) + .87 * ease(seg(u, .65, .76));
-        fill *= 1 - seg(u, .97, 1);
+        var bx = P.x + 150, bw = P.w - 170, by = P.y + 310;
         txt('energy released', P.x + 16, by + 9, 'rgba(255,244,196,.95)', 13, 'left');
         D.rr(c, bx, by, bw, 18, 9); c.fillStyle = 'rgba(255,255,255,.12)'; c.fill();
         if (fill > .005) { D.rr(c, bx, by, Math.max(6, bw * fill), 18, 9); c.fillStyle = '#FFE680'; c.fill(); }
-        if (u > .2 && u < .5) txt('a little energy', bx + 50, by - 12, '#FFE680', 12);
-        if (u > .67 && u < .97) txt('most of the energy', bx + bw * .7, by - 12, '#FFE680', 12);
-        txt('Only a few of the many enzymes are drawn: each step has its own enzyme.', P.x + P.w / 2, P.y + 346, 'rgba(255,244,196,.9)', 12.5);
+        if (still || (s > 2.4 && s < first + 1.9)) txt('a little energy', bx + 50, by - 12, '#FFE680', 12);
+        if (still || (s > first + 2.5 && s < second) || (s > second + 2.5 && s < LOOP - .5)) txt('most of the energy', bx + bw * .6, by - 12, '#FFE680', 12);
+        txt('Only a few of the many enzymes and molecules are drawn:', P.x + P.w / 2, P.y + 345, 'rgba(255,244,196,.9)', 12.5);
+        txt('each step has its own enzyme.', P.x + P.w / 2, P.y + 361, 'rgba(255,244,196,.9)', 12.5);
       });
     }
-    function flashAt(c, x, y, u, at, s) { var k = seg(u, at, at + .06); if (k > 0 && k < 1) A.spark(c, x, y - 10 * k, s * (.7 + .5 * k), Math.sin(k * Math.PI)); }
+    /* the way of a smaller molecule: from beside the enzyme that split it, over that enzyme, down to the row, and along it into the mitochondrion to its own enzyme */
+    function road(from, g0, mx0, cy, to) {
+      var L = [], i, up = [g0[0] - (g0[0] - from[0]) * .9, cy - 94], down = [mx0 - 34, cy - 94], end = [mx0 - 30, cy];
+      for (i = 0; i <= 14; i++) { var k = i / 14, m = 1 - k; L.push([0, 1].map(function (d) { return m * m * m * from[d] + 3 * m * m * k * up[d] + 3 * m * k * k * down[d] + k * k * k * end[d]; })); }
+      /* a soft turn into the row */
+      for (i = 1; i <= 6; i++) { var q = i / 6; L.push([lerp(end[0], end[0] + 22, q), cy]); }
+      L.push(to);
+      return A.route(L);
+    }
+    function flashAt(c, x, y, u, at, s) { var k = seg(u, at, at + .7); if (k > 0 && k < 1) A.spark(c, x, y - 10 * k, s * (.7 + .5 * k), Math.sin(k * Math.PI)); }
     function along(p, q, k) { var e = ease(k); return [lerp(p[0], q[0], e), lerp(p[1], q[1], e)]; }
     /* the folds of the chain's mitochondrion, worked out from where its two groups of enzymes stand (b and e, from its middle): none in the row, in the way
-       of the carbon dioxide, the oxygen and the water (above each group), or in the way of the lines to the names (below) */
+       of the carbon dioxide, the oxygen and the water (above each group), or in the way of the lines to the names (below). One long fold from below, right of the last
+       group, has that group in its membrane: wall(y) is where its line stands at the height y, from the middle */
     function chainFolds(mw, b, e) {
-      var a = b + 22, z = e - 74, n = Math.max(2, Math.round((z - a) / 60) + 1), d = (z - a) / (n - 1);
+      var a = b + 26, z = e - 74, n = Math.max(2, Math.round((z - a) / 60) + 1), d = (z - a) / (n - 1), k, i;
       /* at the two ends the membrane curves: each fold stops short of the row */
-      function deep(x, room) { var o = Math.max(0, Math.abs(x) - mw / 2 + 96); return Math.sqrt(83.3 * 83.3 - o * o) - room; }
-      var f = [[b - 52, -1, deep(b - 52, 28), -8, 4], [b - 33, 1, deep(b - 33, 28), 7, -4], [e + 37, -1, deep(e + 37, 28), 9, -4], [e + 25, 1, deep(e + 25, 37), -9, 4]];
-      for (var i = 0; i < n; i++) f.push([lerp(a, z, i / (n - 1)), -1, i ? 64 : 42, i % 2 ? 5 : -4, i % 2 ? -5 : 5], [lerp(a, z, i / (n - 1)) + d / 2, 1, i ? 60 : 46, i % 2 ? -4 : 5, i % 2 ? 5 : -5]);
-      return { key: 'chain', folds: f };
+      function deep(x, room) { var o = Math.max(0, Math.abs(x) - mw / 2 + 96); return Math.sqrt(Math.max(0, 83.3 * 83.3 - o * o)) - room; }
+      var m = [e + 30, 1, 0, 0, 0];
+      function wall(y) { return D.foldAt(mw, 192, m, y, -1); }
+      for (k = 0; k < 5; k++) { m[2] = deep(m[0], -58); m[0] += e + 14 - wall(0); }
+      m[2] = deep(m[0], -58);
+      var f = [m, [b - 37, 1, deep(b - 37, 30), 7, -4]];
+      if (b - 55 > 48 - mw / 2) f.push([b - 55, -1, deep(b - 55, 30), -8, 4]);          /* none too near an end */
+      if (mw / 2 - 12.7 - m[0] > 54) f.push([m[0] + 34, -1, deep(m[0] + 34, 26), 8, -4]);
+      for (i = 0; i < n; i++) f.push([lerp(a, z, i / (n - 1)), -1, i ? 64 : 38, i % 2 ? 5 : -4, i % 2 ? -5 : 5], [lerp(a, z, i / (n - 1)) + d / 2, 1, i ? 60 : 44, i % 2 ? -4 : 5, i % 2 ? 5 : -5]);
+      return { key: 'chain', folds: f, wall: wall };
     }
     function bob(i) { return Math.sin(t * 1.3 + i * 1.9) * 2; }
     /* the close-up: part of one long muscle cell, joined to the place in the arm it comes from */
@@ -126,7 +152,7 @@
         var k = .5 - .5 * Math.cos(t * 1.8), cx = IN.x + IN.w / 2, cy = IN.y + IN.h / 2;
         /* what the close-up is, said on it, at its foot: the names' lines come from above and never cross it (Daniel, 27 Nov 2026: "Labels are hiding the text") */
         c.fillStyle = 'rgba(255,244,196,.95)'; c.font = '600 13px Inter, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('part of one long muscle cell (magnified)', cx, IN.y + IN.h - 14); c.textAlign = 'left';
-        CELL = A.fibre(c, IN.x, IN.y + 8, IN.w, IN.h - 36, foc === 'enzymes' ? 0 : k * .7, { glow: g, rows: 4, bg: '#0C1A28' });
+        CELL = A.fibre(c, IN.x, IN.y + 8, IN.w, IN.h - 36, foc === 'enzymes' ? 0 : k * .7, { glow: g, rows: 4 });
         if (foc === 'reactions') CELL.mitos.forEach(function (m, n) { if (n % 3) return; var ph = (t * .55 + n / 11) % 1; A.spark(c, m.x, m.y - ph * 10, 5, Math.sin(ph * Math.PI)); });
       });
     }
@@ -167,24 +193,22 @@
           var l = B.to([548, 470]), nn = B.to([426, 172]);
           it.push({ id: 'lu', text: 'lungs', x: l[0], y: l[1], side: 'T' }, { id: 'air', text: 'air', x: nn[0], y: nn[1], side: 'T' });
         } else {
-          var nu = CELL && CELL.nuclei[0], mc = CELL && CELL.mitos.filter(function (q) { return q.kind === 'edge' && q.y < IN.y + IN.h / 2; }).sort(function (a, b) { return Math.abs(a.x - IN.x - IN.w * .6) - Math.abs(b.x - IN.x - IN.w * .6); })[0];
-          if (foc === 'enzymes') return it;   /* the chain names its parts on itself */
-          it.push({ id: 'nuc', text: 'nuclei (one muscle cell has many)', x: nu ? nu.x : IN.x + 64, y: nu ? nu.y : IN.y + 22, side: 'T' });
-          it.push({ id: 'mit', text: 'mitochondria', x: mc ? mc.x : IN.x + 210, y: mc ? mc.y : IN.y + 22, side: 'T' });
-          /* the chain of reactions: each enzyme named from below, where nothing is written */
-          /* the chain of reactions names its enzymes on the picture itself (chain) */
+          if (foc === 'enzymes' || !CELL) return it;   /* the chain names its parts on itself; and the names of the cell take their places from its drawing */
+          var nu = CELL.nuclei[0], mc = CELL.mitos.filter(function (q) { return q.kind === 'edge' && q.y < IN.y + IN.h / 2; }).sort(function (a, b) { return Math.abs(a.x - IN.x - IN.w * .6) - Math.abs(b.x - IN.x - IN.w * .6); })[0];
+          it.push({ id: 'nuc', text: 'nuclei (one muscle cell has many)', x: nu.x, y: nu.y, side: 'T' });
+          it.push({ id: 'mit', text: 'mitochondria', x: mc.x, y: mc.y, side: 'T' });
         }
         return it;
       }
     };
     var V = RV({ scene: scene, fill: true, liveNames: true, aria: 'A body with lights in its cells, and a close-up of one muscle cell. A button shows breathing instead: air moves into and out of the lungs.', barLabel: 'What to show',
-      buttons: [['resp', 'Respiration'], ['breath', 'Breathing']], key: { all: [['spark', 'energy released in a cell'], ['air', 'air'], ['glucose', 'glucose'], ['halfm', 'smaller molecule'], ['co2', 'carbon dioxide'], ['hyd', 'hydrogen (from glucose)'], ['oxygen', 'oxygen'], ['water', 'water']], sets: [['energy released in a cell', 'glucose', 'smaller molecule', 'carbon dioxide', 'hydrogen (from glucose)', 'oxygen', 'water'], ['air']], now: function () { return mode !== 'resp' ? ['air'] : foc === 'enzymes' ? ['glucose', 'smaller molecule', 'carbon dioxide', 'hydrogen (from glucose)', 'oxygen', 'water'] : ['energy released in a cell']; } },
+      buttons: [['resp', 'Respiration'], ['breath', 'Breathing']], key: { all: [['spark', 'energy released in a cell'], ['air', 'air'], ['glucose', 'glucose'], ['halfm', 'smaller molecule'], ['co2', 'carbon dioxide'], ['hyd', 'hydrogen (from glucose)'], ['oxygen', 'oxygen'], ['water', 'water']], sets: [['energy released in a cell', 'glucose', 'smaller molecule', 'carbon dioxide', 'hydrogen (from glucose)', 'oxygen', 'water'], ['air']], now: function () { return mode !== 'resp' ? ['air'] : foc === 'enzymes' ? ['energy released in a cell', 'glucose', 'smaller molecule', 'carbon dioxide', 'hydrogen (from glucose)', 'oxygen', 'water'] : ['energy released in a cell']; } },
       onButton: function (id) { mode = id; foc = null; if (id === 'breath') ctx.pick('breathing', { stay: true }); sync(); } });
     function sync() { pressAll(V, ['resp', 'breath'], mode); V.names(); V.paint(); }
     return { el: V.el, tight: V.fig, start: function () { V.start(); sync(); }, stop: V.stop,
       say: 'Breathing moves air. Respiration releases energy inside every cell.',
       credit: BODY_CREDIT,
-      focus: function (part) { foc = part || null; mode = part === 'breathing' ? 'breath' : 'resp'; sync(); } };
+      focus: function (part) { if (part === 'enzymes' && foc !== part) opened = t; foc = part || null; mode = part === 'breathing' ? 'breath' : 'resp'; sync(); } };
   });
 
   /* ======================================================================= 2. The uses of energy */
@@ -216,10 +240,11 @@
         /* first the mitochondria light up and the energy appears AT them (Daniel, 27 Nov 2026: it looked as if it came from the
            contracting parts); then it moves into the part that contracts beside each one; then those parts shorten */
         var ph = (t * .26) % 1, rel = seg(ph, .02, .2), mv = seg(ph, .24, .42), k = ease(seg(ph, .42, .56)) * (1 - ease(seg(ph, .76, .94)));
-        MUSCLE = A.fibre(c, 20, 74, W - 40, H - 148, k, { rows: 3, shorten: true, glow: .7 * (mv > 0 ? 1 - mv : ease(rel)), bg: '#10202F' });
+        MUSCLE = A.fibre(c, 20, 74, W - 40, H - 148, k, { rows: 3, shorten: true, glow: .7 * (mv > 0 ? 1 - mv : ease(rel)) });
         if (rel > 0 && mv < 1) MUSCLE.mitos.forEach(function (m, i) {
           if (m.kind !== 'pair' || i % 2) return;
-          var near = MUSCLE.bands.reduce(function (a, q) { return Math.abs(q.y - m.y) < Math.abs(a.y - m.y) ? q : a; });
+          /* to the part above it, or below it, by turns: each part that contracts gets energy */
+          var gap = MUSCLE.gaps.reduce(function (a, y, n) { return Math.abs(y - m.y) < Math.abs(MUSCLE.gaps[a] - m.y) ? n : a; }, 0), near = MUSCLE.bands[gap + (i / 2) % 2];
           A.spark(c, m.x, lerp(m.y, near.y, ease(mv)), 6, mv > 0 ? 1 - .7 * mv : ease(rel));
         });
       },
@@ -334,8 +359,9 @@
       draw: function (c) { sc(c, W, H, '#142A40', '#0E1D2E', function () { feed(c); U[cur](c); }); },
       labels: function () {
         if (cur === 'muscle') {
-          var F = MUSCLE || { top: 74, bottom: 326, mitos: [{ x: 420, y: 90, kind: 'edge' }], bands: [{ y: 200 }, { y: 280 }] }, mm = F.mitos.filter(function (q) { return q.kind === 'edge' && q.y < 200; }).sort(function (a, b) { return Math.abs(a.x - 400) - Math.abs(b.x - 400); })[0] || F.mitos[0];
-          return [{ id: 'mcell', text: 'part of one muscle cell', x: 120, y: F.top + 1, side: 'T' }, { id: 'mmit', text: 'mitochondria', x: mm.x, y: mm.y, side: 'T' }, { id: 'mpart', text: 'parts that contract', x: 300, y: F.bands[F.bands.length - 1].y, side: 'B' }];
+          var F = MUSCLE; if (!F) return [];   /* the names take their places from the drawing */
+          var mm = F.mitos.filter(function (q) { return q.kind === 'edge' && q.y < 200; }).sort(function (a, b) { return Math.abs(a.x - 400) - Math.abs(b.x - 400); })[0];
+          return [{ id: 'mcell', text: 'part of one muscle cell', x: 120, y: F.top + 1, side: 'T' }, { id: 'mmit', text: 'mitochondria', x: mm.x, y: mm.y, side: 'T' }, { id: 'mpart', text: 'parts that contract', x: 450, y: F.bands[F.bands.length - 1].y, side: 'B' }];   /* clear of the nucleus at the foot of the cell and of the mitochondria beside it, also when it contracts */
         }
         var it = [{ id: 'mito', text: 'mitochondrion', x: MX + 22, y: cur === 'transport' ? MY + 26 : MY - 30, side: cur === 'transport' ? 'B' : 'T' }];   /* active transport needs the top band for its own names */
         var nm = { muscle: [], protein: [['ribosome', 400, 186, 'T'], ['chain of amino acids (a protein)', Math.max(300, 394 - 234 * Math.min(.999, ((t * .24) % 1) / .9)), 212, 'B']], division: null, transport: [['protein carrier', 392, 172, 'T'], ['lower concentration', 226, 110, 'T'], ['higher concentration', 524, 140, 'T'], ['cell membrane', 392, 336, 'B']], growth: [['new cells', 222 + (1 + Math.floor(Math.min(.999, ((t * .12) % 1) / .84) * 6)) * 58, 186, 'T']], impulse: [['neurone', 262, 200, 'B'], ['nerve impulse', lerp(264, 566, (t * .42) % 1), 200, 'T']], heat: [['heat released', 520, 110, 'T']] }[cur];
@@ -753,17 +779,12 @@
             return;
           }
           if (mode === 'where') {
-            /* part of one muscle cell; the space between two of its myofibrils, magnified more, is where glucose is broken down */
-            WHERE = A.fibre(c, 0, 24, W, 118, 0, { rows: 3, glow: 0, dim: .28, bg: '#132A40' });
-            var P7 = { x: 70, y: 176, w: 460, h: 176 }, py = P7.y + P7.h / 2;
-            A.callout(c, [A.nearest(WHERE.free, W / 2 + 100), WHERE.gaps[1]], P7);   /* from the cytoplasm, between two pairs of mitochondria */
-            A.panel(c, P7, function () {
-              c.fillStyle = '#3A3022'; c.fillRect(P7.x, P7.y, P7.w, P7.h);
-              A.myofibril(c, P7.x - 6, P7.y - 6, P7.w + 12, 26, 0); A.myofibril(c, P7.x - 6, P7.y + P7.h - 20, P7.w + 12, 26, 0);
-              D.mol(c, 'glucose', W / 2 - 84, py + bob(1), .2, 74);
-              D.arrow(c, W / 2 - 34, py, W / 2 + 18, py, 7, '#FFF3C4', { head: 13, headW: 10 });
-              D.mol(c, 'lactic', W / 2 + 52, py - 8 + bob(2), 0, 60); D.mol(c, 'lactic', W / 2 + 104, py + 8 + bob(3), .6, 60);
-            });
+            /* part of one muscle cell; its cytoplasm, magnified more, is where glucose is broken down */
+            WHERE = A.fibre(c, 0, 24, W, 118, 0, { rows: 3, glow: 0, dim: .28 });
+            var P7 = { x: 70, y: 176, w: 460, h: 176 }, py = (A.cytoplasm(c, WHERE, P7, 440, 54, 0) + P7.y + P7.h) / 2;
+            D.mol(c, 'glucose', W / 2 - 84, py + bob(1), .2, 74);
+            D.arrow(c, W / 2 - 34, py, W / 2 + 18, py, 7, '#FFF3C4', { head: 13, headW: 10 });
+            D.mol(c, 'lactic', W / 2 + 52, py - 8 + bob(2), 0, 60); D.mol(c, 'lactic', W / 2 + 104, py + 8 + bob(3), .6, 60);
             return;
           }
           var yeast = mode === 'yeast' || mode === 'balanced';
@@ -781,7 +802,7 @@
       labels: function () {
         var y = H / 2 + 36;
         if (mode === 'energy') return [];
-        if (mode === 'where') { var wm = WHERE && WHERE.mitos.filter(function (q) { return q.kind === 'edge' && q.y < 80; })[1]; return [{ id: 'p', text: 'part of one muscle cell', x: 292, y: 25, side: 'T' }, { id: 'm', text: 'mitochondria', x: wm ? wm.x : 140, y: wm ? wm.y : 34, side: 'T' }, { id: 'c', text: 'cytoplasm (magnified more)', x: 150, y: 290, side: 'B' }]; }
+        if (mode === 'where') { if (!WHERE) return []; var wm = WHERE.mitos.filter(function (q) { return q.kind === 'edge' && q.y < 80; })[1]; return [{ id: 'p', text: 'part of one muscle cell', x: 292, y: 25, side: 'T' }, { id: 'm', text: 'mitochondria', x: wm.x, y: wm.y, side: 'T' }, { id: 'c', text: 'cytoplasm (magnified more)', x: 150, y: 290, side: 'B' }]; }
         if (mode === 'muscle') return [{ id: 'g', text: 'glucose', x: 58, y: H / 2 + 28, side: 'B' }, { id: 'l', text: 'lactic acid', x: 340, y: y, side: 'B' }];
         return [{ id: 'g', text: 'glucose', x: 58, y: H / 2 + 28, side: 'B' }, { id: 'e', text: 'alcohol (ethanol)', x: 318, y: y, side: 'B' }, { id: 'c', text: 'carbon dioxide', x: 470, y: y, side: 'B' }];
       },

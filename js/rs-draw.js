@@ -48,7 +48,7 @@
 
   /* each molecule, in nanometres: [colour, x, y, radius], drawn from the back */
   var MOL = {
-    water: [['h', .083, .058, .066], ['h', -.083, .058, .066], ['o', 0, -.012, .132]],
+    water: [['h', .09, .064, .074], ['h', -.09, .064, .074], ['o', 0, -.012, .132]],
     oxygen: [['o', -.062, 0, .132], ['o', .062, 0, .132]],
     co2: [['o', -.118, 0, .132], ['o', .118, 0, .132], ['c', 0, 0, .124]],
     urea: [['h', -.205, .108, .07], ['h', -.13, .205, .07], ['h', .205, .108, .07], ['h', .13, .205, .07], ['n', -.122, .07, .118], ['n', .122, .07, .118], ['o', 0, -.142, .13], ['c', 0, 0, .115]],
@@ -78,8 +78,12 @@
       /* the three small gases and water are told apart by more than their red atoms: carbon dioxide blue, water pale blue, oxygen a white ring */
       var SOFT = { co2: '64,108,255', water: '168,244,255' }[name], SR = name === 'co2' ? .31 : .25;   /* each halo hugs its own molecule, so it adds no size */
       if (SOFT) { var sg = g.createRadialGradient(0, 0, .04, 0, 0, SR); sg.addColorStop(0, 'rgba(' + SOFT + ',.55)'); sg.addColorStop(.74, 'rgba(' + SOFT + ',.34)'); sg.addColorStop(1, 'rgba(' + SOFT + ',0)'); g.fillStyle = sg; g.beginPath(); g.arc(0, 0, SR, 0, TAU); g.fill(); }
-      MOL[name].forEach(function (a) { ball(g, a[1], a[2], a[3], C[a[0]]); });
-      if (name === 'oxygen') { g.strokeStyle = 'rgba(255,255,255,.78)'; g.lineWidth = .018; g.beginPath(); g.ellipse(0, 0, .232, .17, 0, 0, TAU); g.stroke(); }
+      MOL[name].forEach(function (a) {
+        ball(g, a[1], a[2], a[3], C[a[0]]);
+        /* the hydrogen atoms of water have an edge: white on the pale matrix, they could not be seen, and two waters side by side looked like an oxygen molecule (1 Dec 2026) */
+        if (name === 'water' && a[0] === 'h') { g.strokeStyle = 'rgba(36,64,98,.9)'; g.lineWidth = .02; g.beginPath(); g.arc(a[1], a[2], a[3], 0, TAU); g.stroke(); }
+      });
+      if (name === 'oxygen') { g.strokeStyle = 'rgba(255,255,255,.78)'; g.lineWidth = .018; g.beginPath(); g.ellipse(0, 0, .232, .17, 0, 0, TAU); g.stroke(); g.strokeStyle = 'rgba(72,34,20,.42)'; g.lineWidth = .01; g.beginPath(); g.ellipse(0, 0, .246, .184, 0, 0, TAU); g.stroke(); }
     }
     return (CACHE[key] = { cv: cv, half: (size / 2) / px });
   }
@@ -266,6 +270,11 @@
     for (i = 7; i >= 0; i--) { s = lerp(T.lip, m, i / 7); at(s, half(s)); }
     return pts;
   }
+  /* the line of one fold [where along it, from which side, how deep, lean, bend]: at a round end it turns a little towards the middle of the end */
+  function fold(f, R, T) {
+    var s = -f[1] * f[0], nx = R.past(s) / R.r * .3;
+    return crista(f[0], f[1] * R.y(s), f[1] * nx, -f[1] * Math.sqrt(1 - nx * nx), f[2], f[3], f[4], T);
+  }
   function unit(a, b) { var x = b[0] - a[0], y = b[1] - a[1], l = Math.sqrt(x * x + y * y) || 1; return [x / l, y / l]; }
   /* where the membrane turns into a fold it bends, with no corner: from p, going along u, to q, arriving along v */
   function turn(pts, p, u, q, v) {
@@ -304,9 +313,7 @@
       for (k = 0; k <= 10; k++) along.push(R.xc + R.r * Math.sin(Math.PI / 2 * k / 10));
       along.forEach(function (s) {
         while (c < list.length && s > list[c].s - e) {
-          var q = list[c++], f = q.f, nx = R.past(q.s) / R.r * .3, p0 = wall(q.s - e), p1 = wall(q.s + e);
-          /* at a round end a fold turns a little towards the middle of the end */
-          var F = crista(-sg * q.s, sg * R.y(q.s), sg * nx, -sg * Math.sqrt(1 - nx * nx), f[2], f[3], f[4], T), n = F.length;
+          var q = list[c++], p0 = wall(q.s - e), p1 = wall(q.s + e), F = fold(q.f, R, T), n = F.length;
           pts.push(p0); turn(pts, p0, unit(wall(q.s - e - .01), p0), F[0], unit(F[0], F[1]));
           Array.prototype.push.apply(pts, F);
           turn(pts, F[n - 1], unit(F[n - 2], F[n - 1]), p1, unit(p1, wall(q.s + e + .01))); pts.push(p1);
@@ -337,6 +344,16 @@
     /* the matrix, within the folded inner membrane */
     c.scale(l / q, 1); polyPath(c, pts); c.fillStyle = fill(C.matrix0, C.matrix1); c.fill(); c.strokeStyle = C.mitoIn; c.lineWidth = Math.max(.36 / W, .021); c.stroke();
     c.restore();
+  }
+  /* where the line of one of a picture's own folds crosses the height y, on its left (-1) or its right (1), from the mitochondrion's middle: a thing that is IN
+     the inner membrane stands there */
+  function foldAt(L, W, f, y, side) {
+    var P = fold([f[0] / W, f[1], f[2] / W, f[3] / W, f[4] / W], rim(L / W, MT), MT), x = null, i, v;
+    for (i = 1; i < P.length; i++) if ((P[i - 1][1] * W - y) * (P[i][1] * W - y) <= 0 && P[i][1] !== P[i - 1][1]) {
+      v = W * lerp(P[i - 1][0], P[i][0], (y / W - P[i - 1][1]) / (P[i][1] - P[i - 1][1]));
+      if (x == null || (v - x) * side > 0) x = v;
+    }
+    return x;
   }
 
   /* ---------- a closed shape through a list of points ---------- */
@@ -473,7 +490,7 @@
   }
   function D_rr(c, x, y, w, h, r) { rr(c, x, y, w, h, r); }
 
-  global.RsDraw = { C: C, mol: mol, ball: ball, rr: rr, ground: ground, frame: frame, arrow: arrow, bilayer: bilayer, carrier: carrier, mito: mito, wallBand: wallBand,
+  global.RsDraw = { C: C, mol: mol, ball: ball, rr: rr, ground: ground, frame: frame, arrow: arrow, bilayer: bilayer, carrier: carrier, mito: mito, foldAt: foldAt, wallBand: wallBand,
                      beaker: beaker, beakerGlass: beakerGlass, bag: bag, seedling: seedling, bagPath: bagPath,
                      lerp: lerp, clamp: clamp, ease: ease, seg: seg, TAU: TAU };
 })(window);
