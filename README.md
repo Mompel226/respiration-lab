@@ -61,7 +61,7 @@ the [Circulation Lab](https://nlcsbiology.com/circulation-lab/), and active tran
 real recordings, and each is credited under it. The molecules and cells are drawn for this lab, so that one molecule always
 looks the same. The list of every picture and film is in [`assets/photos/CREDITS.md`](assets/photos/CREDITS.md).
 
-**True at every frame.** Glucose never enters a mitochondrion: it is split in the cytoplasm first, into two halves that are
+**True at every frame.** Glucose never enters a mitochondrion: it is split in the cytoplasm first, in the active site of one enzyme, into two halves that are
 both followed. The number of molecules always agrees with the equation, no oxygen turns into water on the spot, and each
 molecule fits the active site of its enzyme. Without oxygen, lactic acid, carbon dioxide and alcohol each form at an enzyme,
 which takes one molecule after another, unchanged. In vigorous exercise a little oxygen still reaches the muscle cell's

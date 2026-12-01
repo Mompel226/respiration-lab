@@ -29,12 +29,14 @@
   /* a flash of energy at the moment of a reaction */
   function flash(c, x, y, t, at, s) { var k = seg(t, at, at + .7); if (k > 0 && k < 1) A.spark(c, x, y - 10 * k, (s || 8) * (.7 + .5 * k), Math.sin(k * Math.PI)); }
 
-  /* two enzymes rest in the cytoplasm, slide to a glucose molecule at (x, y), split it, and slide back unchanged: an enzyme is not used up.
-     Times: e0 they start to move, e1 they hold it, e2 they go back. axis 'v': from above and below; 'h': from the left and the right. Each takes one corner of the ring */
-  function splitter(c, x, y, t, e0, e1, e2, S, rest, hold, axis) {
-    var d = lerp(rest, hold, ease(seg(t, e0, e1))) + (rest - hold) * ease(seg(t, e2, e2 + 1.2));
-    if (axis === 'h') { A.enzyme(c, x - d, y, S, 0, 1, 'corner'); A.enzyme(c, x + d, y, S, Math.PI, 1, 'corner'); }
-    else { A.enzyme(c, x, y - d, S, Math.PI / 2, 1, 'corner'); A.enzyme(c, x, y + d, S, -Math.PI / 2, 1, 'corner'); }
+  /* one enzyme rests in the cytoplasm, slides to a glucose molecule at (x, y), splits it, and slides back unchanged: an enzyme is not used up. Its active site takes the corner of the
+     ring where the ring splits (one substrate, one active site; 1 Dec 2026: two enzymes held the one glucose). It is on the left of the glucose, or above it.
+     Times: e0 it starts to move, e1 it holds the glucose, e2 it goes back. SPLIT: its size; HELD: how far it is from the middle of the glucose when the corner is in the site */
+  var SPLIT = 25, HELD = 33.7;
+  function apart(t, e0, e1, e2, rest) { return lerp(rest, HELD, ease(seg(t, e0, e1))) + (rest - HELD) * ease(seg(t, e2, e2 + 1.2)); }
+  function splitter(c, x, y, t, e0, e1, e2, rest, above) {
+    var d = apart(t, e0, e1, e2, rest);
+    if (above) A.enzyme(c, x, y - d, SPLIT, Math.PI / 2, 1, 'corner'); else A.enzyme(c, x - d, y, SPLIT, 0, 1, 'corner');
   }
 
   /* ==================================================================================== 1. Aerobic respiration in a cell */
@@ -42,12 +44,12 @@
   L.add('aerofilm', Film({
     title: 'Aerobic respiration in a cell',
     aria: 'Red blood cells bring six oxygen molecules and the plasma brings one glucose molecule along a capillary. They diffuse through the capillary wall and the cell membrane into a muscle cell. Enzymes split the glucose in the cytoplasm. The two smaller molecules enter a mitochondrion, where enzymes release carbon dioxide from them and oxygen forms water, and energy is released. The carbon dioxide diffuses through the cell membrane and the capillary wall into the plasma, and the energy is used for contraction: the parts that contract become shorter.',
-    key: [['rbc', 'red blood cell'], ['glucose', 'glucose'], ['oxygen', 'oxygen'], ['enzymek', 'enzyme'], ['halfm', 'smaller molecule'], ['co2', 'carbon dioxide'], ['water', 'water'], ['spark', 'energy released']],
+    key: [['rbc', 'red blood cell'], ['glucose', 'glucose'], ['oxygen', 'oxygen'], ['enzymek', 'enzyme (each kind has its own colour)'], ['halfm', 'smaller molecule'], ['co2', 'carbon dioxide'], ['water', 'water'], ['spark', 'energy released']],
     M: AERO_M,
     steps: [
       { t: 0, h: 'Glucose and oxygen enter the cell', p: [['ig', '**Red blood cells** carry **oxygen** to a muscle cell, and the **plasma** carries **glucose**. Both **diffuse** through the **capillary wall** (one cell thick) and the **cell membrane** into the cytoplasm. The molecules are drawn much larger than they really are.'], ['ib', 'Glucose and **fatty acids** are the main **respiratory substrates**, but cells can respire many other carbon compounds. **Cell respiration** releases energy from them inside cells to make **ATP**. **Cell respiration** is not **gas exchange**, which is the diffusion of oxygen and carbon dioxide across a surface such as the wall of an alveolus (C1.2.4).']] },
       /* IB HL C1.2.8: glycolysis */
-      { t: 5, h: 'Enzymes split the glucose', p: [['ig', '**Enzymes** in the cytoplasm begin to break down the glucose. They split one glucose molecule into two smaller molecules, and a little energy is released.'], ['ibhl', 'This is **glycolysis**: a chain of reactions in the cytoplasm, each catalysed by a different enzyme. **Phosphorylation**: two ATP are used to add two phosphate groups to the glucose. **Lysis**: the six-carbon sugar splits into two three-carbon sugars. **Oxidation**: hydrogen is removed from each, and **NAD** accepts it. **ATP formation**: four ATP are made. Each glucose gives two **pyruvate**, with a **net yield of 2 ATP and 2 reduced NAD** (C1.2.8).'], ['ibhl', 'Oxidation is the loss of electrons. When hydrogen, with its electron, is removed from a substrate (**dehydrogenation**), the substrate is **oxidized**. NAD accepts the hydrogen, so NAD is **reduced**. Oxidation and reduction happen together: a **redox reaction**. NAD is a **carrier of hydrogen**: reduced NAD later passes the hydrogen to other reactions (C1.2.7).']] },
+      { t: 5, h: 'Enzymes split the glucose', p: [['ig', '**Enzymes** in the cytoplasm begin to break down the glucose. They split one glucose molecule into two smaller molecules, and a little energy is released. Only a few of the many enzymes are drawn.'], ['ibhl', 'This is **glycolysis**: a chain of reactions in the cytoplasm, each catalysed by a different enzyme. **Phosphorylation**: two ATP are used to add two phosphate groups to the glucose. **Lysis**: the six-carbon sugar splits into two three-carbon sugars. **Oxidation**: hydrogen is removed from each, and **NAD** accepts it. **ATP formation**: four ATP are made. Each glucose gives two **pyruvate**, with a **net yield of 2 ATP and 2 reduced NAD** (C1.2.8).'], ['ibhl', 'Oxidation is the loss of electrons. When hydrogen, with its electron, is removed from a substrate (**dehydrogenation**), the substrate is **oxidized**. NAD accepts the hydrogen, so NAD is **reduced**. Oxidation and reduction happen together: a **redox reaction**. NAD is a **carrier of hydrogen**: reduced NAD later passes the hydrogen to other reactions (C1.2.7).']] },
       /* IB HL C1.2.11 */
       { t: 11, h: 'Into a mitochondrion', p: [['ig', 'The two smaller molecules enter a **mitochondrion**. Glucose itself does not enter. Oxygen enters too.'], ['ib', '**Mitochondria** are needed for aerobic respiration, but **not for anaerobic respiration** (C1.2.5).'], ['ibhl', 'The **link reaction**, in the matrix: each pyruvate is **oxidized** (NAD accepts its hydrogen) and **decarboxylated** (carbon dioxide is removed). The **acetyl group** (2C) that remains is transferred by **coenzyme A** to the Krebs cycle. Lipids are also metabolized to acetyl groups (C1.2.11).']] },
       /* IB HL C1.2.11, C1.2.12, C1.2.16 */
@@ -55,7 +57,7 @@
       { t: 24, h: 'Carbon dioxide leaves', p: [['ig', 'Carbon dioxide **diffuses** through the **cell membrane** and the **capillary wall** into the **plasma**, and the blood carries it away. The cell uses the energy, here for **muscle contraction**. In total: **glucose + oxygen → carbon dioxide + water**.'], ['ib', '**ATP** distributes this energy within the cell. ATP is small and soluble, so ATP moves easily inside the cell; the hydrolysis of ATP releases enough energy for many tasks; and ATP is quickly made again from ADP and phosphate. So ATP is called the cell\'s **energy currency** (C1.2.1).'], ['ib', 'The **hydrolysis** of ATP to ADP and phosphate releases energy for the movement of the cell or its parts (here, muscle contraction), **active transport** across membranes and the **synthesis of macromolecules** (**anabolism**) (C1.2.2, C1.2.3).']] }
     ],
     make: function () {
-      var W = 560, H = 330, amb = 0, last = 0, MX = 372, MY = 136, ML = 324, MW = 166, u = 44, GX = 156, GY = 148, HOLD = 32.5, REST = 80;
+      var W = 560, H = 330, amb = 0, last = 0, MX = 372, MY = 136, ML = 324, MW = 166, u = 44, GX = 156, GY = 148, REST = 78;
       /* the folds of its inner membrane leave room in the matrix: everything in it stands between them, never on one (30 Nov 2026: enzymes and molecules lay
          on the old, straight folds). The smaller molecules and their enzymes are on the left; oxygen is on the right, beside the folds, where it is used.
          What enters or leaves crosses the two membranes between two folds. [along it from the middle, from above -1 or below 1, how deep, lean, bend] */
@@ -122,8 +124,8 @@
           var fibK = t < 25.5 ? 0 : t < 29.1 ? .5 - .5 * Math.cos((t - 25.5) * Math.PI / 1.2) : 1;
           A.contract(c, 334, 295, 5, 40.6, fibK);
           D.mito(c, MX, MY, ML, MW, 0, .18 * seg(t, 17, 18.2), OWN);
-          /* step 2: two enzymes split the glucose */
-          splitter(c, GX, GY, t, 5, 6.8, 7.3, 22, REST, HOLD, 'v');
+          /* step 2: an enzyme splits the glucose */
+          splitter(c, GX, GY, t, 5, 6.8, 7.3, REST, true);
           if (t < 7.4) {
             var g = t < 3.6 ? along([PLASMA, GY], [GX, GY], seg(t, .3, 3.2)) : [GX, GY];
             mol(c, 'glucose', [g[0], g[1] + (t < 5 ? wob(amb, 1, 2) : 0)], Math.PI / 2 - .2, GLU, 1 - seg(t, 7.1, 7.4));
@@ -137,11 +139,11 @@
             var showH = seg(t, 7.1, 7.4);
             A.half(c, a[0], a[1], -Math.PI / 2 + turn * ease(ka), lerp(R0, 17, ease(ka)), showH, true, A.rest(t, [REL[3], REL[5], REL[1]]));
             A.half(c, b[0], b[1], Math.PI / 2 + turn * ease(kb), lerp(R0, 17, ease(kb)), showH, false, A.rest(t, [REL[2], REL[4], REL[0]]));
-            flash(c, GX, GY - 16, t, 7.3, 9);
+            flash(c, GX, GY + 6, t, 8.4, 9);      /* once they have parted, not in the cut: to break a bond releases no energy */
           }
           /* two enzymes of the mitochondrion: they rest, take each smaller molecule, and move back unchanged */
           var e4 = ease(seg(t, 15.6, 16.5)) * (1 - ease(seg(t, 19.6, 20.6)));
-          A.enzyme(c, EA.x, lerp(EA.rest, EA.at, e4), 20, Math.PI / 2, 1, 'side'); A.enzyme(c, EB.x, lerp(EB.rest, EB.at, e4), 20, -Math.PI / 2, 1, 'side');
+          A.enzyme(c, EA.x, lerp(EA.rest, EA.at, e4), 20, Math.PI / 2, 1, 'side', 'half'); A.enzyme(c, EB.x, lerp(EB.rest, EB.at, e4), 20, -Math.PI / 2, 1, 'side', 'half');
           /* oxygen: into the cytoplasm, into the mitochondrion, then to the membrane beside it, where it is used */
           for (var i = 0; i < 6; i++) {
             var o = o2At(i, t);
@@ -186,7 +188,7 @@
           k.push('enzymek');
           if (t >= 7.1 && t < 19.5) k.push('halfm');
           if (t >= REL[0] && REL.some(function (r, j) { return t < 24 || co2P(j, t)[1] < H - 1; })) k.push('co2');      /* until the blood has carried the last one out of the picture */
-          if ((t >= 7.3 && t < 8.1) || (t >= REL[0] && t < 28.1)) k.push('spark');      /* until the last star has reached the part that contracts */
+          if ((t >= 8.4 && t < 9.2) || (t >= REL[0] && t < 28.1)) k.push('spark');      /* until the last star has reached the part that contracts */
           if (t >= WT[0]) k.push('water');
           return k;
         },
@@ -195,7 +197,7 @@
           if (t < 5 || t >= 24) it.push({ id: 'plasma', text: 'plasma', x: 37, y: 314, side: 'B' }, { id: 'wall', text: 'capillary wall', x: BW + WALL / 2, y: 18, side: 'T' }, { id: 'mem', text: 'cell membrane', x: MB, y: 318, side: 'B' });
           it.push({ id: 'cyto', text: 'cytoplasm of a muscle cell', x: lerp(262, 190, seg(t, 10, 11) * (1 - seg(t, 24, 24.8))), y: 10, side: 'T' });      /* to the left while the mitochondrion's own names are there: each line stands over its own name */
           it.push({ id: 'mito', text: 'mitochondrion', x: 470, y: 59, side: 'T' });
-          if (t >= 5 && t < 9.6) it.push({ id: 'enz', text: 'enzymes', x: GX, y: GY - lerp(REST, HOLD, ease(seg(t, 5, 6.8))) - 6 - (REST - HOLD - 7) * ease(seg(t, 7.3, 8.5)), side: 'T' });
+          if (t >= 5 && t < 9.6) it.push({ id: 'enz', text: 'enzymes', x: GX, y: GY - apart(t, 5, 6.8, 7.3, REST) - 10, side: 'T' });
           if (t >= 16.5 && t < 18.8) it.push({ id: 'enz', text: 'enzymes', x: EA.x, y: EA.at - 14, side: 'T' });
           if (t >= 19 && t < 24) it.push({ id: 'co', text: 'carbon dioxide', x: CO2m[2][0], y: CO2m[2][1] - 6, side: 'T' });
           if (t >= WT[5] + .4 && t < 24) it.push({ id: 'wa', text: 'water', x: H2O[4][0], y: H2O[4][1] + 6, side: 'B' });
@@ -216,17 +218,17 @@
     steps: [
       { t: 0, h: 'Glucose, but too little oxygen', p: [['ig', 'A **muscle cell** during **vigorous exercise** (very active exercise), and a **yeast** cell with little or no oxygen. Each cell has glucose, but not enough oxygen. In the muscle cell, **aerobic respiration continues** in the mitochondria, and **anaerobic respiration** releases energy at the same time. In the yeast cell, aerobic respiration stops when the last oxygen is used: only anaerobic respiration releases energy. Anaerobic respiration does not use the mitochondria.'], ['ib', 'In humans, anaerobic respiration happens only in the cytoplasm and needs no oxygen and no mitochondria. Anaerobic respiration can use only carbohydrate, such as **glucose**. Aerobic respiration can also use other substrates, such as **fatty acids** (C1.2.5).']] },
       /* IB HL C1.2.8, C1.2.10 */
-      { t: 5, h: 'The same first step', p: [['ig', '**In the cytoplasm**, enzymes split each glucose molecule into two smaller molecules. This releases a little energy. Muscle and yeast do this in the same way.'], ['ibhl', 'This is **glycolysis**, the same in humans and in yeast: each glucose gives two **pyruvate**, with a net yield of 2 ATP and 2 **reduced NAD** (C1.2.8, C1.2.10).']] },
+      { t: 5, h: 'The same first step', p: [['ig', '**In the cytoplasm**, enzymes split each glucose molecule into two smaller molecules. This releases a little energy. Muscle and yeast do this in the same way. Only a few of the many enzymes are drawn.'], ['ibhl', 'This is **glycolysis**, the same in humans and in yeast: each glucose gives two **pyruvate**, with a net yield of 2 ATP and 2 **reduced NAD** (C1.2.8, C1.2.10).']] },
       /* IB HL C1.2.9, C1.2.10 */
-      { t: 11, h: 'Different products', p: [['ig', 'In **muscle**, the two molecules become **lactic acid**: **glucose → lactic acid**. In **yeast**, each molecule releases **carbon dioxide**, and then the rest of the molecule becomes **alcohol**: **glucose → alcohol + carbon dioxide**. Each reaction is controlled by its own enzyme. Only a few of the many enzymes are drawn.'], ['ib', 'The waste product of anaerobic respiration in humans is **lactate** (in the cell, lactic acid is present as lactate): **glucose → lactate**. The waste products of aerobic respiration are carbon dioxide and water (C1.2.5).'], ['ibhl', 'Without oxygen, reduced NAD cannot pass its hydrogen to an electron transport chain, so the cell would soon have no NAD for glycolysis. In muscle, **pyruvate** accepts the hydrogen and becomes **lactate** (C1.2.9). In yeast, pyruvate loses carbon dioxide, and the two-carbon molecule that remains accepts the hydrogen and becomes **ethanol**: the pathway is the same apart from this last step (C1.2.10). In both, **NAD is regenerated**, so glycolysis can continue.']] },
+      { t: 11, h: 'Different products', p: [['ig', 'In **muscle**, each molecule becomes **lactic acid**: **glucose → lactic acid**. In **yeast**, each molecule releases **carbon dioxide**, and then the rest of the molecule becomes **alcohol**: **glucose → alcohol + carbon dioxide**. Each reaction is controlled by its own enzyme.'], ['ib', 'The waste product of anaerobic respiration in humans is **lactate** (in the cell, lactic acid is present as lactate): **glucose → lactate**. The waste products of aerobic respiration are carbon dioxide and water (C1.2.5).'], ['ibhl', 'Without oxygen, reduced NAD cannot pass its hydrogen to an electron transport chain, so the cell would soon have no NAD for glycolysis. In muscle, **pyruvate** accepts the hydrogen and becomes **lactate** (C1.2.9). In yeast, pyruvate loses carbon dioxide, and the two-carbon molecule that remains accepts the hydrogen and becomes **ethanol**: the pathway is the same apart from this last step (C1.2.10). In both, **NAD is regenerated**, so glycolysis can continue.']] },
       { t: 19, h: 'Much less energy', p: [['ig', 'The two bars compare the energy from one glucose molecule.'], ['ig', 'The anaerobic bar is much shorter, because the glucose is only partly broken down: the products still contain chemical energy.', 'card'], ['ib', 'Compare the **relative yields of ATP** for each glucose molecule: anaerobic respiration gives only **2 ATP**, all made in the cytoplasm; aerobic respiration gives about 30, roughly 15 times as much (C1.2.5).']] }
     ],
     make: function () {
-      var W = 560, H = 330, amb = 0, u = 44, T4 = AN_M[3], cL = { x: 144, y: 194 }, cR = { x: 418, y: 152 }, MF = null, YM = [[-71, -48, .3], [60, -54, -.3], [-66, 52, -.2]], ZP = { x: 20, y: 150, w: 248, h: 116 };
+      var W = 560, H = 330, amb = 0, u = 44, T4 = AN_M[3], cL = { x: 164, y: 196 }, cR = { x: 418, y: 152 }, MF = null, YM = [[-71, -48, .3], [60, -54, -.3], [-66, 52, -.2]], ZP = { x: 20, y: 150, w: 248, h: 116 };
       /* step 3: each smaller molecule goes to an enzyme, its flat side into the active site, and is changed there (1 Dec 2026: lactic acid and alcohol formed with no enzyme beside them).
          An enzyme is not used up: the same one takes the second molecule after the first. Muscle: lactic acid (one reaction). Yeast: at the first enzyme carbon dioxide leaves, and
          what is left, two of the three sides, becomes alcohol at the second enzyme (two reactions). Each kind of enzyme has its own green */
-      var ES = 20, LDH = { x: 144, y: 245 }, PDC = { x: 418, y: 218 }, ADH = { x: 418, y: 82 }, GO = [11.4, 13.8], RE = [12.7, 15.1];      /* when each molecule leaves its place, and when it reacts */
+      var ES = 20, LDH = { x: 164, y: 245 }, PDC = { x: 418, y: 218 }, ADH = { x: 418, y: 82 }, GO = [11.4, 13.8], RE = [12.7, 15.1];      /* when each molecule leaves its place, and when it reacts */
       function up(t) { return -8 * ease(seg(t, T4, T4 + 1)); }
       /* the yeast cell: the last three oxygen molecules arrive and are used, and no more come. From the cell's outer edge, each from the side nearest its mitochondrion: none crosses
          the glucose or the nucleus */
@@ -273,9 +275,9 @@
         /* the enzymes of step 3 are in the cytoplasm all the time */
         if (isYeast) { A.enzyme(c, PDC.x, PDC.y + dy, ES, -Math.PI / 2, 1, 'flat', 'half'); A.enzyme(c, ADH.x, ADH.y + dy, ES, Math.PI / 2, 1, 'bend', 'teal'); }
         else A.enzyme(c, LDH.x, LDH.y + dy, ES, -Math.PI / 2, 1, 'flat', 'pair');
-        splitter(c, x, y, t, 5, 6.8, 7.3, 15, 84, 30, 'h');   /* they go back as the halves part, a little sooner: no half lies on one */
+        splitter(c, x, y, t, 5, 6.8, 7.3, 88);   /* it goes back as the halves part, a little sooner: no half lies on it */
         if (t < 7.4) mol(c, 'glucose', [x, y + (t < 5 ? wob(amb, isYeast ? 3 : 1, 1.6) : 0)], -.2, GLU, 1 - seg(t, 7.1, 7.4));
-        var ap = ease(seg(t, 7.35, 8.45)), RR = GLU * .35, P = isYeast ? [[x - 34, y - 8], [x + 36, y + 2]] : [[x - 38, y - 2], [x + 38, y - 4]], E1 = isYeast ? PDC : LDH, site = [E1.x, E1.y + dy - ES * A.DOCK.flat];
+        var ap = ease(seg(t, 7.35, 8.45)), RR = GLU * .35, P = isYeast ? [[x - 30, y - 8], [x + 38, y + 2]] : [[x - 34, y - 2], [x + 40, y - 4]], E1 = isYeast ? PDC : LDH, site = [E1.x, E1.y + dy - ES * A.DOCK.flat];
         for (var i = 0; i < 2; i++) {
           var k = seg(t, GO[i], GO[i] + 1.2), at = along([lerp(x, P[i][0], ap), lerp(y, P[i][1], ap)], site, k), rot = i ? Math.PI : -Math.PI * ease(k), show = seg(t, 7.1, 7.4), r = RE[i];
           if (!isYeast) {
@@ -289,7 +291,7 @@
             if (ea > 0) { var ep = along([q[0], q[1] - 9], i ? [x + 36, y - 6] : [x - 33, y - 8], ef); mol(c, 'ethanol', [ep[0] + wob(amb, 1 + 2 * i, 1.4 * ef), ep[1]], i ? Math.PI + .3 : .4, u, ea); }
           }
         }
-        flash(c, x - 12, y + 18, t, 7.3, 9); flash(c, x + 12, y - 4, t, 7.6, 9);
+        flash(c, x + 2, y + 4, t, 8.4, 9); flash(c, x + 4, y + 8, t, 8.7, 9);      /* once they have parted, not in the cut: to break a bond releases no energy */
       }
       /* each smaller molecule of the yeast releases one carbon dioxide at the first enzyme: it crosses the wall and leaves, between that enzyme and the nucleus */
       function co2At(j, t, dy) {
@@ -342,7 +344,7 @@
           if (t >= RE[0] + .2 && t < RE[1] + 2.3) k.push('halfv');
           if (t >= RE[0] + .1) k.push('lactic');
           if (t >= RE[0] + 2.1) k.push('ethanol');
-          if (t >= 7.3 && t < 8.4) k.push('spark');
+          if (t >= 8.4 && t < 9.4) k.push('spark');
           if (t >= RE[0] && t < T4 + .75) k.push('co2');
           return k;
         },
