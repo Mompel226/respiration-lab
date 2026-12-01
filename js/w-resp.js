@@ -7,6 +7,7 @@
    - glucose never enters a mitochondrion: enzymes split it in the cytoplasm, and the two smaller molecules enter (IB HL C1.2.8, C1.2.11);
    - the counts are the equation's: 1 glucose, 6 oxygen, 6 carbon dioxide, 6 water; in yeast 2 alcohol and 2 carbon dioxide;
    - muscle makes no carbon dioxide in anaerobic respiration, and nothing anaerobic happens in a mitochondrion;
+   - in vigorous exercise aerobic respiration continues in the muscle cell: oxygen still arrives, and its mitochondria stay active;
    - without oxygen, each product forms at an enzyme, from the molecule in its active site; no energy is released there (it is released when glucose is split);
    - in the blood, oxygen is on the red blood cells (combined with haemoglobin); glucose, carbon dioxide and lactic acid are in the plasma;
    - lactic acid leaves the muscle in a vein and reaches the liver through the heart, a lung, the heart and the aorta, inside the vessels (js/rs-art.js);
@@ -205,15 +206,15 @@
     }
   }));
 
-  /* ==================================================================================== 2. Without oxygen: yeast and muscle */
+  /* ==================================================================================== 2. Without using oxygen: yeast and muscle */
   var AN_M = [0, 5, 11, 19, 25];
   L.add('anaerofilm', Film({
-    title: 'Without oxygen: yeast and muscle',
-    aria: 'A muscle cell on the left and a yeast cell on the right, each with one glucose molecule and too little oxygen. Enzymes in the cytoplasm split the glucose. In the muscle cell, enzymes then form lactic acid. In the yeast cell, enzymes then release carbon dioxide and form alcohol. Each cell releases a little energy, far less than aerobic respiration.',
+    title: 'Without using oxygen: yeast and muscle',
+    aria: 'A muscle cell on the left and a yeast cell on the right, each with one glucose molecule and too little oxygen. In the muscle cell a little oxygen still arrives, and aerobic respiration continues in the mitochondria; in the yeast cell the last of the oxygen is used, and aerobic respiration stops. Enzymes in the cytoplasm split the glucose. In the muscle cell, enzymes then form lactic acid. In the yeast cell, enzymes then release carbon dioxide and form alcohol. Anaerobic respiration releases a little energy in each cell, far less than aerobic respiration.',
     key: [['glucose', 'glucose'], ['oxygen', 'oxygen'], ['enzymek', 'enzyme (each kind has its own colour)'], ['halfm', 'smaller molecule'], ['halfv', 'rest of the molecule'], ['lactic', 'lactic acid'], ['ethanol', 'alcohol (ethanol)'], ['co2', 'carbon dioxide'], ['spark', 'energy released']],
     M: AN_M,
     steps: [
-      { t: 0, h: 'Glucose, but too little oxygen', p: [['ig', 'A **muscle cell** during **vigorous exercise** (very active exercise), and a **yeast** cell with little or no oxygen. Each cell has glucose, but too little oxygen for aerobic respiration to release all the energy needed. Anaerobic respiration does not use the mitochondria.'], ['ib', 'In humans, anaerobic respiration happens only in the cytoplasm and needs no oxygen and no mitochondria. Anaerobic respiration can use only carbohydrate, such as **glucose**. Aerobic respiration can also use other substrates, such as **fatty acids** (C1.2.5).']] },
+      { t: 0, h: 'Glucose, but too little oxygen', p: [['ig', 'A **muscle cell** during **vigorous exercise** (very active exercise), and a **yeast** cell with little or no oxygen. Each cell has glucose, but not enough oxygen. In the muscle cell, **aerobic respiration continues** in the mitochondria, and **anaerobic respiration** releases energy at the same time. In the yeast cell, aerobic respiration stops when the last oxygen is used: only anaerobic respiration releases energy. Anaerobic respiration does not use the mitochondria.'], ['ib', 'In humans, anaerobic respiration happens only in the cytoplasm and needs no oxygen and no mitochondria. Anaerobic respiration can use only carbohydrate, such as **glucose**. Aerobic respiration can also use other substrates, such as **fatty acids** (C1.2.5).']] },
       /* IB HL C1.2.8, C1.2.10 */
       { t: 5, h: 'The same first step', p: [['ig', '**In the cytoplasm**, enzymes split each glucose molecule into two smaller molecules. This releases a little energy. Muscle and yeast do this in the same way.'], ['ibhl', 'This is **glycolysis**, the same in humans and in yeast: each glucose gives two **pyruvate**, with a net yield of 2 ATP and 2 **reduced NAD** (C1.2.8, C1.2.10).']] },
       /* IB HL C1.2.9, C1.2.10 */
@@ -227,29 +228,31 @@
          what is left, two of the three sides, becomes alcohol at the second enzyme (two reactions). Each kind of enzyme has its own green */
       var ES = 20, LDH = { x: 144, y: 245 }, PDC = { x: 418, y: 218 }, ADH = { x: 418, y: 82 }, GO = [11.4, 13.8], RE = [12.7, 15.1];      /* when each molecule leaves its place, and when it reacts */
       function up(t) { return -8 * ease(seg(t, T4, T4 + 1)); }
-      /* oxygen runs short: three molecules arrive and are used, and no more come */
-      function shortO2(c, q, t, sd) {
-        /* from the cell's own outer edge to a mitochondrion, where the last of the oxygen is used */
-        var E = sd < 0 ? [[-140, -86], [-140, 92], [-140, -40]] : [[138, -60], [-131, 58], [-131, -56]], M = [YM[1], YM[2], YM[0]];   /* each from the side nearest its mitochondrion: none crosses the glucose or the nucleus */
-        /* in the muscle cell the oxygen comes in through its membrane, between two nuclei, and reaches mitochondria between its myofibrils */
-        if (sd < 0 && MF && MF.mitos.length > 4) {
-          E = [128, 140, 152].map(function (x) { return [x - q.x, MF.top + 2 - q.y]; });
-          M = [[92, 0], [140, 1], [196, 0]].map(function (w) {
-            var m2 = MF.mitos.filter(function (m) { return m.kind === 'pair' && Math.abs(m.y - MF.gaps[w[1]]) < 1; }).reduce(function (a, b) { return Math.abs(b.x - w[0]) < Math.abs(a.x - w[0]) ? b : a; });
-            return [m2.x - q.x, m2.y - q.y];
-          });
-        }
+      /* the yeast cell: the last three oxygen molecules arrive and are used, and no more come. From the cell's outer edge, each from the side nearest its mitochondrion: none crosses
+         the glucose or the nucleus */
+      function lastO2(c, dy, t) {
+        var E = [[138, -60], [-131, 58], [-131, -56]], M = [YM[1], YM[2], YM[0]], x = cR.x, y = cR.y + dy;
         for (var i = 0; i < 3; i++) {
           var a = seg(t, .2 + i * .5, 1.4 + i * .5), f = 1 - seg(t, 2.6 + i * .5, 3.2 + i * .5);
-          if (a <= 0 || f <= 0) continue;
-          mol(c, 'oxygen', along([q.x + E[i][0], q.y + E[i][1]], [q.x + M[i][0], q.y + M[i][1]], a), i, sd < 0 ? 26 : u, Math.min(a * 2, f));      /* smaller in the muscle cell, as small as its mitochondria */
+          if (a > 0 && f > 0) mol(c, 'oxygen', along([x + E[i][0], y + E[i][1]], [x + M[i][0], y + M[i][1]], a), i, u, Math.min(a * 2, f));
+        }
+      }
+      /* the muscle cell: a little oxygen goes on arriving, also while a step waits, because in exercise anaerobic respiration does not replace aerobic respiration (the reports on
+         0610/22 and /23 Nov 2011: "replaces rather than supplements"; 1 Dec 2026: the oxygen ended and the mitochondria turned pale). In through the membrane, between two nuclei, to a mitochondrion beside a
+         Z line, where it is used. WAY: where it enters; its mitochondrion (which Z line from the middle, which side of it, which row) */
+      var WAY = [[144, -2, 1, 0], [151, -1, 1, 1], [158, 0, -1, 0]], EVERY = 1.9;
+      function mitoBy(z, side, row) { var sp = MF.zs[1] - MF.zs[0]; return [142 + (z + .5 + side * .18) * sp, MF.gaps[row]]; }
+      function someO2(c, T) {
+        for (var n = Math.max(0, Math.floor(T / EVERY) - 1); n * EVERY < T; n++) {
+          var age = T - n * EVERY, w = WAY[n % 3];
+          mol(c, 'oxygen', along([w[0], MF.top - 3], mitoBy(w[1], w[2], w[3]), seg(age, 0, 1.4)), n % 3, 26, Math.min(seg(age, 0, .35), 1 - seg(age, 2.2, 2.8)));      /* smaller here, as small as its mitochondria */
         }
       }
       function muscle(c, dy, t) {
         var k = lerp(.5 - .5 * Math.cos(Math.min(t, T4) * 3), .2, ease(seg(t, T4, T4 + 1)));
-        /* part of one muscle cell; its mitochondria take no part in what follows */
+        /* part of one muscle cell, its mitochondria active from the first step to the last */
         /* the cell stays where it is, under its heading; only the magnified view moves up when the bars come */
-        MF = A.fibre(c, 6, 32, 272, 94, k * .5, { rows: 3, glow: .28 * (1 - seg(t, 1.4, 4.4)), dim: .34 * seg(t, 1.4, 4.4) });
+        MF = A.fibre(c, 6, 32, 272, 94, k * .5, { rows: 3, glow: .28 });
         /* its cytoplasm, magnified more: there glucose is broken down */
         A.cytoplasm(c, MF, { x: ZP.x, y: ZP.y + dy, w: ZP.w, h: ZP.h }, 222, 29, k * .5);
       }
@@ -323,7 +326,7 @@
             c.fillStyle = 'rgba(196,72,62,.13)'; c.fillRect(0, 0, 284, H); c.fillStyle = 'rgba(196,170,72,.11)'; c.fillRect(284, 0, W - 284, H);
             c.strokeStyle = 'rgba(226,236,246,.6)'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(284, 0); c.lineTo(284, H); c.stroke();
             muscle(c, dy, t); yeast(c, dy, t);
-            shortO2(c, { x: cL.x, y: cL.y + dy }, t, -1); shortO2(c, { x: cR.x, y: cR.y + dy }, t, 1);
+            someO2(c, t + amb); lastO2(c, dy, t);
             react(c, cL, dy, t, false); react(c, cR, dy, t, true);
             for (var j = 0; j < 2; j++) { var s = seg(t, RE[j], RE[j] + .35), cp = co2At(j, t, dy); if (s > 0 && cp[0] < W + 14) mol(c, 'co2', cp, lerp(-1.05, j ? -1.9 : -2.8, ease(seg(t, RE[j] + .3, RE[j] + 2.3))), u, s); }
             bars(c, t);
@@ -334,8 +337,7 @@
         keyNow: function (t) {
           var k = [];
           if (t < 7.6) k.push('glucose');
-          if (t < 4.2) k.push('oxygen');
-          k.push('enzymek');
+          k.push('oxygen', 'enzymek');
           if (t >= 7.1 && t < RE[1] + .3) k.push('halfm');
           if (t >= RE[0] + .2 && t < RE[1] + 2.3) k.push('halfv');
           if (t >= RE[0] + .1) k.push('lactic');
@@ -346,6 +348,8 @@
         },
         labels: function (t) {
           var dy = up(t), it = [];   /* each cell is named by the heading of its half */
+          var am = MF && MF.mitos.filter(function (m) { return m.kind === 'edge' && m.y < MF.midY; })[2];
+          if (t < 5 && am) it.push({ id: 'aer', text: 'mitochondrion (aerobic respiration)', x: am.x, y: am.y - 1, side: 'T' });      /* a mitochondrion under the membrane, clear of the ways of the oxygen */
           if (t < 5) it.push({ id: 'mi', text: 'mitochondrion', x: cR.x + YM[0][0] - 18, y: cR.y + YM[0][1] - 4 + dy, side: 'T' }, { id: 'nu', text: 'nucleus', x: cR.x + 74, y: cR.y + 44 + dy, side: 'B' });
           if (t < 12) it.push({ id: 'cy', text: 'cytoplasm (magnified more)', x: ZP.x + ZP.w - 13, y: ZP.y + ZP.h - 32 + dy, side: 'B' });   /* in the free cytoplasm, beside the enzymes */
           if (t >= RE[0] + 1.5 && t < T4) it.push({ id: 'lac', text: 'lactic acid', x: cL.x - 44, y: cL.y + 10, side: 'B' });
