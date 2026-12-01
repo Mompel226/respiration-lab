@@ -133,23 +133,28 @@
      `site`: the shape of the active site, which fits one substrate only: 'ring' (a corner of the glucose ring), 'half' (the smaller molecule, its flat side first),
      'pair' (oxygen). DOCK: how far from the enzyme's middle, in shares of its size, the middle of a substrate stands when it is in the site: a ring, and a half
      of it, of radius .47 of the enzyme's size fill theirs. Where two enzymes hold one molecule, or the enzyme is small, the site takes one part of it: 'corner', one corner
-     of the ring (its point stands CORNER of the size from the middle), and 'side', the flat side of a half of radius .85 of the size (SIDE) */
-  var DOCK = { ring: .545, half: .5, pair: .62 }, CORNER = .35, SIDE = .52;
-  function enzyme(c, x, y, s, rot, a, site) {
+     of the ring (its point stands CORNER of the size from the middle), and 'side', the flat side of a half of radius .85 of the size (SIDE). For a half whose radius is the size
+     of the enzyme: 'flat', its flat side, and 'bend', the corner of a half that has lost one of its three sides. kind: its own green, and its own body, where two enzymes take the same molecule */
+  var DOCK = { ring: .545, half: .5, pair: .62, flat: 1.41, bend: 1.27 }, CORNER = .35, SIDE = .52;
+  var GREEN = { half: ['#C9E8C8', '#6FB37A', '#3C7A48'], pair: ['#E2E8A8', '#B0B852', '#6E7A26'], teal: ['#C2E6DC', '#5FAF9E', '#2D6E62'] }, LUMPS = { pair: [2.1, 0] };
+  function enzyme(c, x, y, s, rot, a, site, kind) {
     c.save(); c.translate(x, y); c.rotate(rot || 0); if (a != null) c.globalAlpha = a;
-    var gap = { ring: .595, half: .72, pair: .37, corner: .74, side: .735 }[site], n = 44;
+    var gap = { ring: .595, half: .72, pair: .37, corner: .74, side: .735, flat: .99, bend: 1 }[site], n = 44, wide = site === 'flat' ? 1.3 : 1, lump = LUMPS[kind] || [.6, 1.2];
     c.beginPath();
+    if (site === 'flat') c.moveTo(s * .465, s * .705);   /* the rounded end of its wall */
     for (var i = 0; i <= n; i++) {
-      var th = gap + (TAU - 2 * gap) * i / n, r = s * (1 + .075 * Math.sin(3 * th + .6) + .025 * Math.sin(5 * th + 1.2));
-      c[i ? 'lineTo' : 'moveTo'](r * Math.cos(th), r * Math.sin(th));
+      var th = gap + (TAU - 2 * gap) * i / n, r = s * (1 + .075 * Math.sin(3 * th + lump[0]) + .025 * Math.sin(5 * th + lump[1])), px = r * Math.cos(th), py = r * wide * Math.sin(th);
+      if (!i && site === 'flat') c.quadraticCurveTo(s * .62, s * .795, px, py); else c[i ? 'lineTo' : 'moveTo'](px, py);
     }
     if (site === 'ring') { c.lineTo(s * .25, -s * .515); c.lineTo(-s * .05, 0); c.lineTo(s * .25, s * .515); }
     else if (site === 'half') { c.lineTo(s * .5, -s * .613); c.lineTo(-s * .03, -s * .306); c.lineTo(-s * .03, s * .306); c.lineTo(s * .5, s * .613); }
     else if (site === 'corner') c.lineTo(s * CORNER, 0);
     else if (site === 'side') { c.lineTo(s * SIDE, -s * .543); c.lineTo(s * SIDE, s * .543); }
+    else if (site === 'flat') { c.quadraticCurveTo(s * .62, -s * .795, s * .465, -s * .705); c.lineTo(s * .33, -s * .639); c.lineTo(s * .33, s * .639); }
+    else if (site === 'bend') c.lineTo(s * .055, 0);
     else { c.lineTo(s * .6, -s * .3); c.bezierCurveTo(s * .18, -s * .3, s * .18, s * .3, s * .6, s * .3); }
     c.closePath();
-    var tint = { half: ['#C9E8C8', '#6FB37A', '#3C7A48'], pair: ['#E2E8A8', '#B0B852', '#6E7A26'] }[site] || ['#CFE2A4', '#8DB45A', '#55762F'];
+    var tint = GREEN[kind || site] || ['#CFE2A4', '#8DB45A', '#55762F'];
     var lg = c.createRadialGradient(-s * .3, -s * .4, s * .1, 0, 0, s * 1.15); lg.addColorStop(0, tint[0]); lg.addColorStop(.6, tint[1]); lg.addColorStop(1, tint[2]);
     c.fillStyle = lg; c.fill(); c.strokeStyle = 'rgba(40,62,22,.9)'; c.lineWidth = Math.max(.7, s * .045); c.stroke();
     /* the coils of its chain */

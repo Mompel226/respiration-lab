@@ -63,7 +63,8 @@ looks the same. The list of every picture and film is in [`assets/photos/CREDITS
 
 **True at every frame.** Glucose never enters a mitochondrion: it is split in the cytoplasm first, into two halves that are
 both followed. The number of molecules always agrees with the equation, no oxygen turns into water on the spot, and each
-molecule fits the active site of its enzyme. Between the blood and a cell stand the capillary wall, one cell thick, and the
+molecule fits the active site of its enzyme. Without oxygen, lactic acid, carbon dioxide and alcohol each form at an enzyme,
+which takes one molecule after another, unchanged. Between the blood and a cell stand the capillary wall, one cell thick, and the
 cell membrane. Every mitochondrion is the same drawing as in the Membrane Lab: its inner membrane is one line, folded inwards;
 what happens inside it is drawn between the folds, and the enzymes that use oxygen are in that membrane. The part of a muscle
 cell that contracts becomes shorter and keeps its stripes. A magnified view shows what its window holds, larger, in the same
