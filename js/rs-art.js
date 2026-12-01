@@ -413,7 +413,7 @@
     c.fillStyle = bg; c.fill(); c.strokeStyle = 'rgba(120,20,30,.8)'; c.stroke();
     c.restore();
   }
-  /* a test-tube: the liquid's colour is given; a thin blue layer stays at its surface, where air reaches the dye (0610 practical) */
+  /* a test-tube: the liquid's colour is given; a thin blue layer stays at its surface, where oxygen from the air changes the dye back to blue (0610 practical) */
   function tube(c, x, y, w, h, colTop, colBody) {
     var r = w / 2, lvl = y + h * .22;
     c.save();

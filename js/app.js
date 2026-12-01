@@ -638,7 +638,7 @@
         /* a tall picture, or a small one, stands beside its sentence (the CSS floats it), so the words wrap
            round it instead of leaving white paper beside it (Daniel, 25 Sep) */
         var into = li.__body || li;
-        if (el && el.classList && (el.classList.contains('photo--portrait') || el.classList.contains('photo--small'))) into.insertBefore(el, into.firstChild);
+        if (el && el.classList && (el.classList.contains('photo--portrait') || (el.classList.contains('photo--small') && !into.classList.contains('xcard__b')))) into.insertBefore(el, into.firstChild);      /* in a card a small photo stands under its words */
         else into.appendChild(el);
       });
     });

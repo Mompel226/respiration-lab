@@ -726,7 +726,7 @@
             var f = on ? k(q) : 0, sinkT = clamp(run / .35), sinkB = clamp((run - .25) / .8);
             var CT = '#EAD9A8', CB = '#CDB57E', BL = '#2B72C8', BD = '#1E4F9A';
             var body = on ? [blend(CT, BL, f, sinkT), blend(CB, BD, f, sinkB)] : [CT, CB];
-            /* a thin blue layer stays at the surface, where air reaches the dye */
+            /* a thin blue layer stays at the surface: oxygen from the air changes the colourless dye back to blue there (true in the real tubes; Daniel asked, 1 Dec 2026) */
             A.tube(c, x, 92, 40, 216, on && f > .4 && q.t < 60 ? '#3F8CD6' : null, body);
             D.beakerGlass(c, bk);
             if ((q.t === 35 && foc === 'optimum') || (q.t === 65 && foc === 'above')) A.ringAt(c, x, 188, 66, 1);
@@ -741,7 +741,7 @@
       read: function (pill) {
         var st = !on ? 'no dye yet' : k(T[2]) < 1 ? 'Watch the four tubes' : k(T[1]) < 1 ? 'At 35 °C the blue colour has gone' : k(T[0]) < 1 ? 'At 20 °C the blue colour has gone too' : 'At 65 °C the blue colour stays';
         pill('s', st, on ? 'ok' : '');
-        pill('a', on ? 'stays blue, because air reaches the dye there' : '', '');
+        pill('a', on ? 'oxygen from the air changes the dye back to blue' : '', '');
       }
     };
     /* the pale yeast, with the blue dye in it as far as the dye has sunk (s) and not yet changed by the yeast (f) */

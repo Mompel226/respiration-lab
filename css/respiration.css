@@ -152,8 +152,11 @@ svg .lb__lead,svg .lb__halo{vector-effect:non-scaling-stroke}
 .xcard__a{width:9px;height:9px;border-right:2px solid var(--grey);border-bottom:2px solid var(--grey);transform:rotate(45deg);transition:transform .2s;flex:none;margin-top:-4px}
 .xcard.is-open .xcard__h{border-color:var(--accent);background:var(--accent-tint);border-bottom-left-radius:0;border-bottom-right-radius:0}
 .xcard.is-open .xcard__a{transform:rotate(225deg);margin-top:4px}
-.xcard__b{border:1px solid var(--accent);border-top:0;border-radius:0 0 var(--r) var(--r);padding:12px 14px;background:var(--card)}
+.xcard__b{display:flow-root;border:1px solid var(--accent);border-top:0;border-radius:0 0 var(--r) var(--r);padding:12px 14px;background:var(--card)}      /* flow-root: a photo that stands beside the words stays inside the card (Daniel, 1 Dec 2026, the Yeast card) */
 .xcard__b[hidden]{display:none}
+/* a small photo in a card stands under its words, its caption beside it: beside a short text it left most of the card empty */
+.exam-list li .xcard__b .photo--small:not(.photo--portrait){float:none;display:grid;grid-template-columns:min(190px,42%) minmax(0,1fr);gap:4px 16px;align-items:center;width:auto;max-width:none;margin:12px 0 2px}
+.exam-list li .xcard__b .photo--small:not(.photo--portrait) figcaption{margin:0;font-size:13px;line-height:1.45;text-align:left;overflow-wrap:anywhere}
 /* a film (a step animation) in a card of its own (copied from the Inheritance Lab, 8 Nov 2026), drawn as a dark "screen", like a video player, so a pupil sees at once
    that it opens an animation (Daniel, 8 Nov 2026: "a different kind of tab that has a different background"; then: not
    purple, "because purple is the color that you use for IB extensions … not any other color used for color coding, but

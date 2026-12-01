@@ -164,7 +164,7 @@
 
   function mark(text) {
     arrowed = false;                              /* one arrow in a sentence at most */
-    return underlineTags(underlineMarks(esc(text)).replace(RE, function (m, _g, at, whole) {
+    return underlineTags(underlineMarks(esc(text).replace(/&lt;(\/?)em&gt;/g, '<$1em>')).replace(RE, function (m, _g, at, whole) {
       var low = m.toLowerCase(), e = INFO[low];
       if (!e) return m;
       if (STAT[low]) return '<b class="t t--plain is-stat" data-stat="' + STAT[low] + '" data-term="' + esc(m) + '" tabindex="0" role="button">' + m + '</b>';
