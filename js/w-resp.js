@@ -388,7 +388,7 @@
     steps: [
       { t: 0, h: 'Vigorous exercise', p: [['ig', 'During **vigorous exercise** the muscles contract more strongly, so they need much more energy. The **heart rate** and the **rate and depth of breathing** increase, to bring more oxygen.']] },
       { t: 5, h: 'Not enough oxygen', p: [['ig', 'The muscles **cannot get enough oxygen** for aerobic respiration, so some muscle cells **respire anaerobically** and form **lactic acid**.']] },
-      { t: 10.5, h: 'An oxygen debt builds up', p: [['ig', 'More and more **lactic acid** collects in the muscles and the blood. The **oxygen debt** is the oxygen needed after exercise to remove this lactic acid.', 'card']] },
+      { t: 10.5, h: 'An oxygen debt builds up', p: [['ig', 'More and more **lactic acid** builds up in the muscles and the blood. The **oxygen debt** is the oxygen needed after exercise to remove this lactic acid.', 'card']] },
       { t: 16, h: 'The exercise stops', p: [['ig', 'The muscles rest, but the **heart rate remains high**.', 'card'], ['ig', 'The lactic acid is carried in the **blood plasma**, from the muscles, through the heart and the lungs, to the **liver**.']] },
       { t: 22, h: 'Deeper, faster breathing continues', p: [['ig', 'The **rate and depth of breathing remain high**, so extra oxygen enters the blood in the lungs.', 'card'], ['ig', 'The **red blood cells** carry this oxygen to the liver.']] },
       { t: 27.5, h: 'The liver breaks down the lactic acid', p: [['ig', 'The **liver** cells respire the lactic acid aerobically.', 'card'], ['ig', 'This uses oxygen and forms **carbon dioxide** and **water**. The oxygen debt is now being removed.'], ['bey', 'Much of the lactic acid is **changed back into glucose** in the liver, and heart and muscle cells also **respire** some of it.']] },
@@ -586,11 +586,15 @@
   /* ==================================================================================== 4. The oxygen debt on a graph
      Daniel, 27 Nov 2026: "no need to add data, just add the graph and show what basically explain the graph". A sketch of the
      rate of oxygen uptake against time, with no values: no number on an axis, a label or a pill. The words are the 0610 mark
-     schemes' (October/November 2015 paper 32 Q2: "increase", "reaches a plateau", "more gradual decrease", "returns to resting";
-     October/November 2012 paper 33 Q4(d): not enough oxygen supplied during exercise, anaerobic respiration, lactic acid, extra
-     oxygen to break it down). True at every frame:
-     - the muscles need more oxygen at once when exercise starts (the dashed line), but the uptake increases gradually: the
-       yellow area between the two is where too little oxygen reaches the muscles and lactic acid forms;
+     schemes' (October/November 2015 paper 32 Q2: "rapid increase", "reaches a plateau", "more gradual decrease", "returns to
+     resting"; May/June 2014 paper 31 Q4(c)(iii): oxygen not supplied fast enough during exercise, anaerobic respiration, lactic
+     acid, extra oxygen to break it down). Cite no paper that one of his tests uses (9 Dec 2026). True at every frame:
+     - the muscles need more oxygen at once when exercise starts (the dashed line); the uptake increases rapidly (the schemes'
+       word, never "gradually": 9 Dec 2026) but meets the need only at the plateau: the yellow area between the two is where
+       too little oxygen reaches the muscles and lactic acid forms;
+     - at the plateau the words never say that the supply now meets the need (in vigorous exercise lactic acid can go on
+       building up: the film above, step 2); the rate is constant because the heart rate and the breathing rate are high and
+       steady;
      - after exercise the uptake decreases gradually to the resting rate: the red area between the curve and the resting rate
        is the oxygen debt, and it is larger than the yellow area (it also refills the oxygen stores);
      - no race, no athlete, no breathing rate and no value (his private test T11T12 and his assessed breathing-rate report). */
@@ -624,15 +628,15 @@
 
   L.add('debtgraph', Film({
     title: 'The oxygen debt on a graph',
-    aria: 'A sketch graph, with no values, of the rate of oxygen uptake against time. At rest the rate is low and constant. When vigorous exercise starts, the muscles need more oxygen at once, but the rate of oxygen uptake increases gradually: in the yellow area the muscles receive less oxygen than they need, and lactic acid forms. The rate reaches a plateau. When the exercise stops, the rate decreases gradually to the resting rate: the red area between the curve and the resting rate is the oxygen debt.',
+    aria: 'A sketch graph, with no values, of the rate of oxygen uptake against time. At rest the rate is low and constant. When vigorous exercise starts, the muscles need more oxygen at once. The rate of oxygen uptake increases rapidly, but at first it is below what the muscles need: in the yellow area the muscles receive less oxygen than they need, and lactic acid forms. The rate reaches a plateau. When the exercise stops, the rate decreases gradually to the resting rate: the red area between the curve and the resting rate is the oxygen debt.',
     pills: [['m', 'Muscles:'], ['d', 'Oxygen debt:']],
-    credit: 'A sketch of the shape only, drawn for this lab: nothing here is measured. Its words are those of the 0610 mark schemes (October/November 2012, paper 33; October/November 2015, paper 32).',
+    credit: 'A sketch of the shape only, drawn for this lab: nothing here is measured. Its words are those of the 0610 mark schemes (May/June 2014, paper 31; October/November 2015, paper 32).',
     M: GR_M,
     steps: [
       { t: 0, h: 'At rest', p: [['ig', 'This graph shows the **rate of oxygen uptake**: the volume of oxygen the body absorbs each minute. At rest it is low and constant: the **resting rate**. The graph is a sketch of the shape, so it has no values.']] },
-      { t: 5, h: 'Exercise starts', p: [['ig', 'Vigorous exercise starts. The muscles contract more strongly, so they need more energy at once, and more oxygen for aerobic respiration (the **yellow dashed line**). The heart rate and the breathing rate increase gradually, so the rate of oxygen uptake **increases gradually**.']] },
+      { t: 5, h: 'Exercise starts', p: [['ig', 'Vigorous exercise starts. The muscles contract more strongly, so they need more energy at once, and more oxygen for aerobic respiration (the **yellow dashed line**). The heart rate and the breathing rate increase, so the rate of oxygen uptake **increases rapidly**. But at first the rate is still below the dashed line.']] },
       { t: 10.5, h: 'Not enough oxygen', p: [['ig', 'In the **yellow area**, the muscles receive **less oxygen than they need**. So some muscle cells **respire anaerobically** and form **lactic acid**, which builds up in the muscles and the blood.'], ['bey', 'Biologists call the yellow area the **oxygen deficit**. During it, oxygen stored in the muscles and the blood is also used.']] },
-      { t: 16, h: 'The rate reaches a plateau', p: [['ig', 'The rate of oxygen uptake **reaches a plateau**: it remains constant, because the heart and the lungs now supply oxygen as fast as the muscles use it. The lactic acid that formed is still in the muscles and the blood.']] },
+      { t: 16, h: 'The rate reaches a plateau', p: [['ig', 'The rate of oxygen uptake **reaches a plateau**: it remains constant, because the heart rate and the breathing rate are now high and steady. The lactic acid that formed is still in the muscles and the blood.']] },
       { t: 21.5, h: 'The exercise stops', p: [['ig', 'The exercise stops. The muscles no longer contract strongly, so the dashed line returns to the resting rate. But the rate of oxygen uptake **decreases gradually**, because the **deeper and faster breathing** and the **fast heart rate** continue.']] },
       { t: 27.5, h: 'The oxygen debt is an area', p: [['ig', 'The **red area** is the extra oxygen absorbed after the exercise, above the resting rate. This is the **oxygen debt**: the oxygen needed after exercise to remove the lactic acid. In the **liver**, this oxygen is used for the **aerobic respiration of the lactic acid**.'], ['bey', 'Some of this oxygen also refills the oxygen stores of the muscles and the blood, so the **oxygen debt** is usually larger than the **oxygen deficit**.']] },
       { t: 33, h: 'Back to the resting rate', p: [['ig', 'When the oxygen debt has been removed, the rate of oxygen uptake **returns to the resting rate**. A larger red area shows a larger oxygen debt.']] }
